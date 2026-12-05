@@ -6,30 +6,28 @@ import { Callout } from 'nextra-theme-docs'
 
 # Consensus v0.6 Migration
 
-Consensus v0.6 introduces the complete fee-funded transaction lifecycle used by Studio v0.123. Applications should upgrade Studio, node, SDK, CLI, and fee-profile tooling as one compatible release family rather than mixing release-candidate and stable components.
+Consensus v0.6 introduces the fee-funded transaction lifecycle used by Studio v0.123. Hosted [Studionet](https://studio.genlayer.com) runs this release family. Use the `studionet` chain preset (chain ID `61999`, RPC `https://studio.genlayer.com/api`) and stable tooling.
 
-## Compatible release lines
+## Stable tool versions for Studionet
 
-| Component | v0.6 release family |
+| Tool | Minimum stable version for Studionet v0.123 |
 |:--|:--|
-| Consensus contracts and GenLayer Node | v0.6 RC |
-| GenLayer Studio | v0.123 RC |
-| `genlayer-js` | v2.0 RC |
-| `genlayer-py` | v0.19 RC |
-| GenLayer CLI | v0.40 RC |
-| Transaction Kit and `gltest` fee profiles | matching v0.6-compatible prerelease |
+| `genlayer-js` | `2.0.0` |
+| `genlayer-py` | `0.19.0` |
+| GenLayer CLI (`genlayer`) | `0.40.0` |
+| `genlayer-test` (`gltest`) | `0.30.0` |
 
-Use the exact versions published in the release notes. Prerelease package tags must be installed explicitly; do not assume an npm or container `latest` tag resolves to the RC.
+On hosted Studionet, estimate fees and pass the resulting `distribution` and `feeValue` with every deploy and write. If you see `FeesDistributionMissing`, check your tool version and confirm the submission includes the quoted fees. See [Migrate fee submission](#migrate-fee-submission) below.
 
-## Test on Studio-dev first
+## Preview testing on Studio-dev
 
-The release-candidate stack is deployed at [studio-dev.genlayer.com](https://studio-dev.genlayer.com), with canonical RPC `https://studio-dev.genlayer.com/api` and chain ID `61997`. It is separate from stable Studionet (`61999`).
+[Studio-dev](https://studio-dev.genlayer.com) is a separate preview environment with canonical RPC `https://studio-dev.genlayer.com/api` and chain ID `61997`.
 
-Use the JavaScript `studioDevnet` definition or CLI `studio-dev` alias supplied by the matching RC. Do not point the stable `studionet` chain object at the preview RPC: chain identity and consensus contract addresses must move together.
+Use tooling that matches the preview release and select its JavaScript `studioDevnet` definition or CLI `studio-dev` alias. Do not point the stable `studionet` chain object at the preview RPC: chain identity and consensus contract addresses must move together.
 
-## Switch SDK versions at the upgrade
+## Handle legacy Studio v0.121 deployments
 
-A hosted Studio moves from v0.121 to v0.123 in one step, and the two versions need different SDK lines: the v0.6 SDKs do not deploy against v0.121, and on a fee-charging v0.123 Studio the earlier SDKs have every deploy and write rejected because they send no fees. If your app cannot be down in between, ship one build that carries both SDK lines and picks one at runtime.
+Skip this section if your app only uses hosted Studionet. If you still support a Studio v0.121 deployment while upgrading, the two versions need different SDK lines: the v0.6 SDKs do not deploy against v0.121, and earlier SDKs send no fees on a fee-charging v0.123 Studio. To support both during the transition, ship one build that carries both SDK lines and picks one at runtime.
 
 ### Detect the Studio version
 
@@ -54,8 +52,6 @@ Install the v0.6 SDK next to the one you already use, under an alias:
 ```bash
 npm install genlayer-js-v2@npm:genlayer-js@2
 ```
-
-While v2 is still a release candidate, name the exact version instead of `2`, for example `genlayer-js@2.0.0-rc.3`.
 
 Then probe before each deploy or write:
 
@@ -160,7 +156,7 @@ Use the SDK's `isSuccessful` helper or Transaction Kit's normalized outcome. Tra
 
 ## Application checklist
 
-- Install one coherent RC set and lock it in the package and deployment manifests.
+- Use a compatible tool set for your target Studio and lock the versions in your package and deployment manifests.
 - Use `studioDevnet` / `studio-dev` for the preview and `studionet` only for stable Studio.
 - Replace hand-built fee arithmetic with an SDK estimate generated from a measured profile.
 - Cover every message-emitting and materially expensive branch in profile tests.
