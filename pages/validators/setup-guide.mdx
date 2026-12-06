@@ -809,6 +809,7 @@ These have no key in `config.yaml` and are read from the environment only:
 | `GENLAYERNODE_CONFIG_PATH` | Path to the config file (default `configs/node/config.yaml`). |
 | `GENLAYERNODE_ROLLUP_GENLAYERCHAINRPCKEY` | API key of the chain RPC provider. Never put it in the endpoint URLs. |
 | `GENLAYERNODE_NODE_OPERATOR_TOKEN` | Bearer token for the ops server's `POST /snapshot` route. Without it the route refuses every caller. Generate one with `openssl rand -hex 32`. |
+| `GENLAYERNODE_NODE_UPGRADE_TOKEN` | From v0.6.2. The upgrade token of an upgrade with no downtime (a validator handover): the handover routes need it. Use the same secret on every node of the validator. The node reads it only at a start, so set it before the day of an upgrade. Generate one with `openssl rand -hex 32`. See [v0.6.1 to v0.6.2](/validators/upgrade#v061-to-v062-non-breaking). |
 
 **Usage example:**
 
