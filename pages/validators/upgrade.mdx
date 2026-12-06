@@ -54,11 +54,11 @@ Breaking changes involve a new consensus deployment. The old database is incompa
 ### v0.6.1 to v0.6.2 (Non-breaking)
 
 - v0.6.2 is a normal stop and start upgrade: follow the [non-breaking upgrade](#non-breaking-upgrade) steps.
-- At that start, set the upgrade token `GENLAYERNODE_NODE_UPGRADE_TOKEN` in the node's environment. This makes the node ready for an upgrade with no downtime in a later version.
+- At that start, set the upgrade token `GENLAYERNODE_NODE_UPGRADE_TOKEN` in the node's environment. With it, the upgrade from v0.6.2 to the next version can be an upgrade with no downtime (a validator handover).
   - Use a long random secret, for example from `openssl rand -hex 32`, and the same secret on every node of the validator.
   - The node reads it only at a start, so set it now, at the v0.6.2 start.
   - It has no `config.yaml` key. With Docker, add it to the `.env` file next to your `docker-compose.yaml`. Keep it secret, like the keystore password.
-- Do not start a validator with `genlayernode run --upgrade`. From v0.6.2 the flag starts a standby node, which signs nothing.
+- From v0.6.2, `genlayernode run --upgrade` starts a standby node, which signs nothing until it adopts a validator. Do not start your validator with it.
 
 ### v0.5.x to v0.6.0 (Breaking)
 
