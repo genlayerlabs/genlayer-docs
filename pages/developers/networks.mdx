@@ -34,7 +34,7 @@ Chain ID **4221** does not tell Clarke from Bradbury: both deployments live on t
 </Callout>
 
 <Callout type="info">
-Observed on 9 December 2026, while Clarke was in epoch 0 with no active validators: write transactions reverted with `TooFewValidatorsForAdmission(uint256,uint256)` (`0x024e1a36`), decoded values `(0, 5)`. See the [Error Reference](/developers/error-reference) and [Epoch Zero](/validators/epoch-zero). This reflects the state at that time and may change once the network leaves epoch 0.
+Observed on 9 December 2026, while Clarke was in epoch 0 with no active validators: a contract deployment transaction (an Intelligent Contract transaction, not a staking call) reverted with `TooFewValidatorsForAdmission(uint256,uint256)` (`0x024e1a36`), decoded values `(0, 5)`. See the [Error Reference](/developers/error-reference) and [Epoch Zero](/validators/epoch-zero). This reflects the state at that time and may change once the network leaves epoch 0.
 </Callout>
 
 Transactions and staking go through the GenLayer Chain RPC. Reads such as `gen_call` need a Clarke GenLayer node RPC, which is not published yet.
