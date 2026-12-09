@@ -33,6 +33,10 @@ Public testnet for testing your contracts before production, running GenVM v0.4.
 Chain ID **4221** does not tell Clarke from Bradbury: both deployments live on the same chain. Select the deployment explicitly with the `testnetClarke` (genlayer-js) or `testnet_clarke` (genlayer-py, genlayer-test) preset, and verify that the AddressManager is the one above.
 </Callout>
 
+<Callout type="info">
+Observed on 9 December 2026, while Clarke was in epoch 0 with no active validators: a contract deployment transaction (an Intelligent Contract transaction, not a staking call) reverted with `TooFewValidatorsForAdmission(uint256,uint256)` (`0x024e1a36`), decoded values `(0, 5)`. See the [Error Reference](/developers/error-reference) and [Epoch Zero](/validators/epoch-zero). This reflects the state at that time and may change once the network leaves epoch 0.
+</Callout>
+
 Transactions and staking go through the GenLayer Chain RPC. Reads such as `gen_call` need a Clarke GenLayer node RPC, which is not published yet.
 
 ---
