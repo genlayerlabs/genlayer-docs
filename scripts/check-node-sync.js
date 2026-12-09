@@ -73,7 +73,6 @@ const setup = 'pages/validators/setup-guide.mdx';
 const monitoring = 'pages/validators/monitoring.mdx';
 sameBlock('config', setup, 'You can use the following example configuration', 'yaml', read('content/validators/config.yaml'));
 sameBlock('config_bradbury', setup, '##### Testnet Bradbury', 'yaml', read('content/validators/bradbury.yaml'));
-// Clarke is not synced yet (added by hand until the node ships it); its block is generated the same way.
 sameBlock('config_clarke', setup, '##### Testnet Clarke', 'yaml', read('content/validators/clarke.yaml'));
 sameBlock('docker_compose', setup, 'Create a `docker-compose.yaml` file with the following content:', 'yaml', read('content/validators/docker-compose.yaml'));
 sameBlock('env_example', setup, 'Set the required environment variables in a `.env` file:', 'env', read('content/validators/env.example'));
