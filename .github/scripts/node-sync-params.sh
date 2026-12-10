@@ -39,17 +39,19 @@ docker_compose_monitoring|Docker Compose File (Monitoring)|release/docker-compos
 env_example|Environment File (.env.example)|release/.env.example|content/validators/env.example|.*
 alloy_config|Alloy Config File|release/alloy-config.river|content/validators/alloy-config.river|.*
 greybox_setup|Greybox Setup Guide|release/greybox-setup-guide.md|content/validators/greybox-setup-guide.md|.*
+validator_handover|Validator Handover Guide|release/validator-handover.md|content/validators/validator-handover.md|.*
 api_gen|API Gen Methods|${API_GEN_PATH}|pages/api-references/genlayer-node/gen|${API_GEN_REGEX}
 api_debug|API Debug Methods|${API_DEBUG_PATH}|pages/api-references/genlayer-node/debug|${API_DEBUG_REGEX}
 api_ops|API Ops Methods|${API_OPS_PATH}|pages/api-references/genlayer-node/ops|.*"
 
 # Types whose node file may be missing from the synced node tag. The node ships
-# configs/node/clarke.* from v0.6.2; v0.6.1 and its v0.6.1.x hotfixes do not.
+# configs/node/clarke.* and release/validator-handover.md from v0.6.2; v0.6.1 and
+# its v0.6.1.x hotfixes do not.
 # For these types a missing node file is not an error: the sync keeps the docs
 # file as it is (sync.sh reports "kept"). Every other type fails the sync when
 # its node file is missing. Remove a type from this list once no node release
 # line the docs can still sync from lacks its file.
-OPTIONAL_TYPES="config_clarke config_clarke_manifest"
+OPTIONAL_TYPES="config_clarke config_clarke_manifest validator_handover"
 
 # Rows of the selected types (all rows when SYNC_TYPES is unset).
 selected() {

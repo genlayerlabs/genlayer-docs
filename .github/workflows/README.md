@@ -23,8 +23,10 @@ This workflow automatically synchronizes documentation from the `genlayerlabs/ge
    - **API ops method docs** → `pages/api-references/genlayer-node/ops/`
 
    A node file missing from the synced version fails its job, except for the optional types
-   (`OPTIONAL_TYPES` in `node-sync-params.sh`): the Clarke files, which the node ships from
-   v0.6.2. For those the sync keeps the docs file as it is.
+   (`OPTIONAL_TYPES` in `node-sync-params.sh`): the Clarke files and the validator handover guide, which the node
+   ships from v0.6.2. For those the sync keeps the docs file as it is. The handover page, its nav
+   entry and its links are generated only when the synced guide exists
+   (`scripts/update-validator-handover-page.js`).
 3. **Aggregate Results**: Merges all synced files from parallel jobs into single artifact
 4. **Generate Docs**: 
    - Applies synced files to specific directories (avoids deleting unrelated content)

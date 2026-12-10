@@ -26,7 +26,8 @@ const exists = (p) => fs.existsSync(path.join(root, p));
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
-// 1. Every sync target exists.
+// 1. Every sync target exists, except an optional type's: its node file comes
+// with a later node version (node-sync-params.sh OPTIONAL_TYPES).
 // Always every type, whatever SYNC_TYPES a local run used.
 const allTypes = { ...process.env, SYNC_TYPES: '' };
 const types = execFileSync('bash', ['.github/scripts/node-sync-params.sh', '--list'], { cwd: root, encoding: 'utf8', env: allTypes })
@@ -34,7 +35,8 @@ const types = execFileSync('bash', ['.github/scripts/node-sync-params.sh', '--li
 for (const type of types) {
   const out = execFileSync('bash', ['.github/scripts/node-sync-params.sh', type], { cwd: root, encoding: 'utf8' });
   const target = out.match(/^target_path=(.*)$/m)[1];
-  if (!exists(target)) fail(`${type}: synced target ${target} is missing`);
+  const optional = /^optional=true$/m.test(out);
+  if (!exists(target) && !optional) fail(`${type}: synced target ${target} is missing`);
 }
 
 // The workflow must take its matrix and sparse checkout from node-sync-params.sh.
@@ -86,6 +88,12 @@ if (!exists('pages/validators/greybox-setup.mdx') ||
     read('pages/validators/greybox-setup.mdx') !== `${GENERATED_NOTE}${read('content/validators/greybox-setup-guide.md').trimEnd()}\n`) {
   fail('greybox_setup: pages/validators/greybox-setup.mdx is not the synced greybox-setup-guide.md (run npm run node-update-greybox)');
 }
+
+// The handover guide and every mention of it appear only with the synced guide
+// (the generator writes the page, nav entry and text, or removes them).
+const handover = require('./update-validator-handover-page');
+for (const problem of handover.verify(process.cwd())) fail(`validator_handover: ${problem}`);
+const handoverShown = exists('content/validators/validator-handover.md');
 
 // 3. Sanitized files.
 const config = read('content/validators/config.yaml');
@@ -146,4 +154,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`check-node-sync: OK (${types.length} sync types, 7 generated blocks verbatim)`);
+console.log(`check-node-sync: OK (${types.length} sync types, 7 generated blocks verbatim, handover guide ${handoverShown ? 'published' : 'not shipped yet: page, nav and links hidden'})`);
