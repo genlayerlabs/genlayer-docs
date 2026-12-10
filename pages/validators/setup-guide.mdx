@@ -811,6 +811,7 @@ These have no key in `config.yaml` and are read from the environment only:
 | `GENLAYERNODE_CONFIG_PATH` | Path to the config file (default `configs/node/config.yaml`). |
 | `GENLAYERNODE_ROLLUP_GENLAYERCHAINRPCKEY` | API key of the chain RPC provider. Never put it in the endpoint URLs. |
 | `GENLAYERNODE_NODE_OPERATOR_TOKEN` | Bearer token for the ops server's `POST /snapshot` route. Without it the route refuses every caller. Generate one with `openssl rand -hex 32`. |
+| `GENLAYERNODE_NODE_UPGRADE_TOKEN` | From v0.6.2. Bearer token for the admin handover routes (`/admin/handover/*`: seal, take, adopt, unseal, status). The new node of a [handover](/validators/validator-handover) needs the same value. Without it the routes answer `401`. The node reads it only at a start. Generate one with `openssl rand -hex 32`. |
 
 **Usage example:**
 
