@@ -28,6 +28,17 @@ No re-staking is required. You can minimize downtime by preparing the new versio
 4. **Validate** — Run `./bin/genlayernode doctor` and ensure all checks pass.
 5. **Switch over** — Stop the old node, then start the new one.
 
+### Upgrade With No Downtime
+
+{/* Shown only when the node ships the handover guide. Written by scripts/update-validator-handover-page.js: edit it there. */}
+
+From v0.6.2, a validator can upgrade with no downtime: a second node with the new version takes the validator over from the running node, with no stop and start (the **handover**). See [Upgrade With No Downtime](/validators/validator-handover) for the procedure, the requirements, the way back and the limits.
+
+- The node you upgrade from must run v0.6.2 or later: v0.6.1 and older have no handover routes. So the upgrade from v0.6.1 to v0.6.2 is a normal stop and start, and the handover works from v0.6.2 on.
+- That node must have been started with the upgrade token `GENLAYERNODE_NODE_UPGRADE_TOKEN`, and the new node needs the same value. The node reads the token only at a start, so set it at the v0.6.2 start (see [v0.6.1 to v0.6.2](#v061-to-v062-non-breaking)), or in one normal restart before the day of the upgrade.
+- Docker: the release `docker-compose.yaml` runs the new node in a second slot on the same host. See [Docker](/validators/validator-handover#docker) in the guide.
+- The handover is for an upgrade that keeps the validator. A [breaking upgrade](#breaking-change-upgrade) has a new consensus deployment and a new stake, so it is a stop and start.
+
 ---
 
 ## Breaking Change Upgrade
@@ -51,6 +62,17 @@ Breaking changes involve a new consensus deployment. The old database is incompa
 
 ## Migration Notes
 
+### v0.6.1 to v0.6.2 (Non-breaking)
+
+{/* Shown only when the node ships the handover guide. Written by scripts/update-validator-handover-page.js: edit it there. */}
+
+- v0.6.2 is a normal stop and start upgrade: follow the [non-breaking upgrade](#non-breaking-upgrade) steps. A node on v0.6.1 cannot be the old node of a handover.
+- At that start, set the upgrade token `GENLAYERNODE_NODE_UPGRADE_TOKEN` in the node's environment. With it, your next upgrade from v0.6.2 can be an [upgrade with no downtime](/validators/validator-handover). A handover also needs the operator token `GENLAYERNODE_NODE_OPERATOR_TOKEN`, for the snapshot of its first step: set both.
+  - Use a long random secret, for example from `openssl rand -hex 32`. The new node of a handover needs the same upgrade token.
+  - The node reads it only at a start, so set it now, at the v0.6.2 start.
+  - It has no `config.yaml` key. With Docker, add it to the `.env` file next to your `docker-compose.yaml`. Keep it secret, like the keystore password.
+- From v0.6.2, `genlayernode run --upgrade` starts a standby node, which signs nothing until it adopts a validator. Use it only for the new node of an [upgrade with no downtime](/validators/validator-handover), not to start your validator.
+
 ### v0.5.x to v0.6.0 (Breaking)
 
 - Bradbury Phase 3 is a new deployment on the Bradbury chain (chain ID 4221), with a new `consensusaddress` and a new staking contract. Validators of earlier phases are not carried over: join again as a validator, with stake, on Phase 3. Follow the [breaking upgrade](#breaking-change-upgrade) steps.
@@ -65,7 +87,7 @@ Breaking changes involve a new consensus deployment. The old database is incompa
 - Docker: if you mount your own GenVM config files (for example a customized LLM config for greyboxing, in a `docker-compose.override.yml`), move every mount from `/app/third_party/genvm/config/<file>` to `/app/opt/genvm/current/config/<file>`. v0.6 no longer reads the old path, so a mount left there is ignored without an error and the image's default config loads.
 - Docker: the compose project is named `genlayer-node`, so `docker compose up` from a new version's directory replaces the containers of the previous version instead of failing with "container name ... already in use".
 - Monitoring: the `CENTRAL_*` URLs and credentials have no defaults. Alloy stops at startup if any is unset. See [Monitoring](/validators/monitoring).
-- Do not use `genlayernode run --upgrade` in v0.6: the call that resumes the node is not available yet, so the node waits forever.
+- Do not use `genlayernode run --upgrade` in v0.6.0 and v0.6.1: the call that resumes the node is not available, so the node waits forever. From v0.6.2 it starts the new node of an [upgrade with no downtime](/validators/validator-handover).
 
 ### v0.4.x to v0.5.0 (Breaking)
 

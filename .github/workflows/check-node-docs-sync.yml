@@ -28,6 +28,9 @@ jobs:
       - name: Test the release-version rule (newest rc until its stable exists)
         run: npm run test:release-versions
 
+      - name: Test the handover page generator (shown only with the synced guide)
+        run: npm run test:handover-page
+
       - name: Run documentation sync scripts
         # The one generator list (.github/scripts/doc-generator.sh). Fails when a
         # generator cannot find its source or its block.

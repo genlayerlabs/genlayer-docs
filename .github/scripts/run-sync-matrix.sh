@@ -21,6 +21,8 @@ for type in $(bash "$SCRIPTS/node-sync-params.sh" --list); do
   source_path=$(sed -n 's/^source_path=//p' <<< "$params")
   target_path=$(sed -n 's/^target_path=//p' <<< "$params")
   filter=$(sed -n 's/^filter_pattern=//p' <<< "$params")
+  export SYNC_OPTIONAL
+  SYNC_OPTIONAL=$(sed -n 's/^optional=//p' <<< "$params")
 
   echo "::: $type"
   if ! src=$(bash "$SCRIPTS/prepare-sync-source.sh" "$type" "$source_path"); then
@@ -28,7 +30,7 @@ for type in $(bash "$SCRIPTS/node-sync-params.sh" --list); do
     continue
   fi
   bash "$SYNC" "$type" "$title" "$src" "$target_path" "$filter" "README,CHANGELOG,.gitignore,.gitkeep" \
-    | grep -E '^(Added|Updated|Deleted):' || true
+    | grep -E '^(Added|Updated|Deleted|Kept):' || true
 done
 
 # sync.sh leaves per-type report artifacts for the CI upload step.
