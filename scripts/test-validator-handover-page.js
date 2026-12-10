@@ -20,19 +20,28 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'handover-'));
 const at = (p) => path.join(tmp, p);
 const read = (p) => fs.readFileSync(at(p), 'utf8');
 for (const f of [...FILES, GUIDE]) fs.mkdirSync(path.dirname(at(f)), { recursive: true });
+// The repo's pages show the handover text when the repo has a synced guide (a
+// node sync PR from v0.6.2 on), so the copy starts from either state.
 for (const f of FILES) fs.copyFileSync(path.join(repo, f), at(f));
-const original = Object.fromEntries(FILES.map((f) => [f, read(f)]));
+if (fs.existsSync(path.join(repo, PAGE))) fs.copyFileSync(path.join(repo, PAGE), at(PAGE));
+const repoShown = fs.existsSync(path.join(repo, GUIDE));
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { fn(); } finally { console.log = log; } };
+let hidden; // the pages without the guide
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
 
-test('without a synced guide: nothing shown, nothing changes', () => {
+test('without a synced guide: nothing shown', () => {
   assert.strictEqual(fs.existsSync(at(GUIDE)), false);
   quiet(() => updateHandoverPage(tmp));
-  for (const f of FILES) assert.strictEqual(read(f), original[f], f);
+  hidden = Object.fromEntries(FILES.map((f) => [f, read(f)]));
   assert.strictEqual(fs.existsSync(at(PAGE)), false);
+  assert.ok(!hidden['pages/validators/upgrade.mdx'].includes('/validators/validator-handover'));
+  assert.ok(!hidden['pages/validators/setup-guide.mdx'].includes('GENLAYERNODE_NODE_UPGRADE_TOKEN'));
+  assert.ok(!('validator-handover' in JSON.parse(hidden['pages/validators/_meta.json'])));
   assert.deepStrictEqual(verify(tmp), []);
+  // A repo without a synced guide is already in this state: nothing changed.
+  if (!repoShown) for (const f of FILES) assert.strictEqual(hidden[f], fs.readFileSync(path.join(repo, f), 'utf8'), f);
 });
 
 const guide = [
@@ -88,7 +97,7 @@ test('a guide without one of the release-package phrases fails', () => {
 test('removing the guide restores the pages byte for byte', () => {
   fs.unlinkSync(at(GUIDE));
   quiet(() => updateHandoverPage(tmp));
-  for (const f of FILES) assert.strictEqual(read(f), original[f], f);
+  for (const f of FILES) assert.strictEqual(read(f), hidden[f], f);
   assert.strictEqual(fs.existsSync(at(PAGE)), false);
   assert.deepStrictEqual(verify(tmp), []);
 });
