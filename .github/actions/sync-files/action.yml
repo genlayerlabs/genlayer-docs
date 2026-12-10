@@ -21,6 +21,10 @@ inputs:
     description: 'Comma-separated list of filenames to exclude'
     required: false
     default: 'README,CHANGELOG,.gitignore,.gitkeep'
+  optional:
+    description: 'true: a source missing from the node version keeps the target as is instead of failing'
+    required: false
+    default: 'false'
 outputs:
   added:
     description: 'Number of files added'
@@ -40,6 +44,8 @@ runs:
     - name: Sync files
       id: sync
       shell: bash
+      env:
+        SYNC_OPTIONAL: ${{ inputs.optional }}
       run: |
         # config and docker_compose sync a sanitized copy; every other type syncs as is.
         SOURCE_PATH=$(bash .github/scripts/prepare-sync-source.sh "${{ inputs.type }}" "${{ inputs.source_path }}")
