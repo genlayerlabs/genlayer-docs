@@ -17,14 +17,15 @@ For transfers and staking, connect to the **GenLayer Chain RPC**. Intelligent-co
 
 ## Testnet Clarke
 
-Public testnet for testing your contracts before production, running GenVM v0.4. It is a separate deployment of the Bradbury Phase 3 contracts on the same GenLayer Chain, so it shares Bradbury's chain ID, RPC, explorer, and GEN balances.
+Public testnet for testing your contracts before production, running GenVM v0.4. It is a separate deployment of the Bradbury Phase 3 contracts on the same GenLayer Chain, so it shares Bradbury's chain ID, chain RPC, chain explorer, and GEN balances. Each deployment has its own GenLayer RPC and GenLayer Explorer.
 
 | Setting | Value |
 |:--|:--|
-| **GenLayer RPC** | Not published yet |
+| **GenLayer RPC** | `https://rpc.clarke.genlayer.com` |
 | **GenLayer Chain RPC** | `https://rpc.testnet-chain.genlayer.com` |
 | **Chain ID** | 4221 |
 | **Currency** | GEN |
+| **GenLayer Explorer** | [scan.clarke.genlayer.com](https://scan.clarke.genlayer.com/) |
 | **Chain Explorer** | [scan.testnet-chain.genlayer.com](https://scan.testnet-chain.genlayer.com/) |
 | **Faucet** | [testnet-faucet.genlayer.foundation](https://testnet-faucet.genlayer.foundation) |
 | **AddressManager** | `0xA79dA7c238905fD0F10298cD579B0733ad1B1d0E` |
@@ -33,7 +34,7 @@ Public testnet for testing your contracts before production, running GenVM v0.4.
 Chain ID **4221** does not tell Clarke from Bradbury: both deployments live on the same chain. Select the deployment explicitly with the `testnetClarke` (genlayer-js) or `testnet_clarke` (genlayer-py, genlayer-test) preset, and verify that the AddressManager is the one above.
 </Callout>
 
-Transactions and staking go through the GenLayer Chain RPC. Reads such as `gen_call` need a Clarke GenLayer node RPC, which is not published yet.
+Transactions and staking go through the GenLayer Chain RPC. Reads such as `gen_call` go through the Clarke GenLayer RPC above. Look up Clarke transactions, contracts and validators in the GenLayer Explorer.
 
 ---
 
@@ -47,6 +48,7 @@ Preview testnet for trying new protocol features before they reach Clarke. For r
 | **GenLayer Chain RPC** | `https://rpc.testnet-chain.genlayer.com` |
 | **Chain ID** | 4221 |
 | **Currency** | GEN |
+| **GenLayer Explorer** | [scan.bradbury.genlayer.com](https://scan.bradbury.genlayer.com/) |
 | **Chain Explorer** | [scan.testnet-chain.genlayer.com](https://scan.testnet-chain.genlayer.com/) |
 | **Faucet** | [testnet-faucet.genlayer.foundation](https://testnet-faucet.genlayer.foundation) |
 
