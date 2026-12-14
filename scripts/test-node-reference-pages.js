@@ -89,6 +89,8 @@ test('node repo links fail; absolute links and anchors pass', () => {
   assert.deepStrictEqual(badLinks('[a](https://github.com/genlayerlabs/genlayer-node/blob/main/x.md)'),
     ['https://github.com/genlayerlabs/genlayer-node/blob/main/x.md']);
   assert.deepStrictEqual(badLinks('[ref]: ../x.md\n<a href="docs/y.md">y</a>'), ['../x.md', 'docs/y.md']);
+  assert.deepStrictEqual(badLinks('[r]: ../api/ops/README.md "Ops API"\n[s]: <./t.md> (T)\n[a](../z.md "Z")'), ['../z.md', '../api/ops/README.md', './t.md']);
+  assert.deepStrictEqual(badLinks('[r]: https://docs.genlayer.com/x "Docs"'), []);
   assert.deepStrictEqual(badLinks('[a](https://docs.genlayer.com/x) [b](#y) [c](mailto:z@example.com) [d](https://github.com/genlayerlabs/genlayer-node-docs)'), []);
   const p = 'content/validators/state-pruning.md';
   const saved = read(p);

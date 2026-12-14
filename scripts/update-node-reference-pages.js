@@ -40,7 +40,7 @@ function badLinks(text) {
   const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1\s*$/gm, '').replace(/`[^`\n]*`/g, '');
   const links = [
     ...[...prose.matchAll(/\]\(\s*<?([^)\s>]+)/g)].map((m) => m[1]),
-    ...[...prose.matchAll(/^\s*\[[^\]]+\]:\s*<?(\S+?)>?\s*$/gm)].map((m) => m[1]),
+    ...[...prose.matchAll(/^\s*\[[^\]]+\]:\s*<?([^\s>]+)>?(?:\s+["'(].*)?\s*$/gm)].map((m) => m[1]),
     ...[...prose.matchAll(/\b(?:href|src)=["']([^"']+)["']/g)].map((m) => m[1]),
   ];
   return links.filter((link) => !ALLOWED_LINK.test(link) || PRIVATE_REPO.test(link));
