@@ -95,6 +95,21 @@ const handover = require('./update-validator-handover-page');
 for (const problem of handover.verify(process.cwd())) fail(`validator_handover: ${problem}`);
 const handoverShown = exists('content/validators/validator-handover.md');
 
+// The node reference guides: a page and nav entry each only with the synced
+// file, and no link to a node repo path.
+const reference = require('./update-node-reference-pages');
+for (const problem of reference.verify(root)) fail(`node reference pages: ${problem}`);
+const referenceShown = reference.PAGES.filter((p) => exists(`content/validators/${p.name}.md`)).length;
+
+// The release manifest schema (from node v0.6.2) is served raw: it must parse.
+if (exists('content/validators/release-manifest.schema.json')) {
+  try {
+    JSON.parse(read('content/validators/release-manifest.schema.json'));
+  } catch (e) {
+    fail(`release_manifest_schema: content/validators/release-manifest.schema.json is not valid JSON (${e.message})`);
+  }
+}
+
 // 3. Sanitized files.
 const config = read('content/validators/config.yaml');
 for (const key of ['genlayerchainrpcurl', 'genlayerchainwebsocketurl', 'provider']) {
@@ -154,4 +169,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`check-node-sync: OK (${types.length} sync types, 7 generated blocks verbatim, handover guide ${handoverShown ? 'published' : 'not shipped yet: page, nav and links hidden'})`);
+console.log(`check-node-sync: OK (${types.length} sync types, 7 generated blocks verbatim, handover guide ${handoverShown ? 'published' : 'not shipped yet: page, nav and links hidden'}, ${referenceShown}/${reference.PAGES.length} node reference pages)`);

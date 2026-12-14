@@ -27,6 +27,12 @@ This workflow automatically synchronizes documentation from the `genlayerlabs/ge
    ships from v0.6.2. For those the sync keeps the docs file as it is. The handover page, its nav
    entry and its links are generated only when the synced guide exists
    (`scripts/update-validator-handover-page.js`).
+   - **Node reference guides** (`docs/deploy/configuration.md`, `troubleshooting.md`, `state-pruning.md`) →
+     `content/validators/{node-configuration,troubleshooting,state-pruning}.md`, published as
+     `/validators/<name>` with a nav entry once synced (`scripts/update-node-reference-pages.js`). A relative
+     link in them (a node repo path) fails the generator.
+   - **Release manifest schema** (`release/release-manifest.schema.json`, from v0.6.2) →
+     `content/validators/release-manifest.schema.json`, served raw at `/validators/release-manifest.schema.json`.
 3. **Aggregate Results**: Merges all synced files from parallel jobs into single artifact
 4. **Generate Docs**: 
    - Applies synced files to specific directories (avoids deleting unrelated content)

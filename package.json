@@ -19,6 +19,7 @@
     "node-update-monitoring-alloy-config": "node scripts/update-alloy-config-in-monitoring.js",
     "node-update-greybox": "node scripts/update-greybox-in-genvm-config.js",
     "node-update-handover": "node scripts/update-validator-handover-page.js",
+    "node-update-reference-pages": "node scripts/update-node-reference-pages.js",
     "node-update-env": "node scripts/update-env-in-setup-guide.js",
     "node-publish-manifests": "node scripts/publish-network-manifests.js",
     "node-generate-all": "bash .github/scripts/doc-generator.sh",
@@ -26,6 +27,7 @@
     "check:node-sync": "node scripts/check-node-sync.js",
     "test:release-versions": "node scripts/test-release-versions.js",
     "test:handover-page": "node scripts/test-validator-handover-page.js",
+    "test:reference-pages": "node scripts/test-node-reference-pages.js",
     "test:full-docs": "node scripts/test-generate-full-docs.js"
   },
   "repository": {

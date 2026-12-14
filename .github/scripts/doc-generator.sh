@@ -16,6 +16,7 @@ GENERATORS=(
   node-update-monitoring-alloy-config
   node-update-greybox
   node-update-handover
+  node-update-reference-pages
   node-publish-manifests
   node-generate-api-docs
 )
