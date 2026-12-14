@@ -11,7 +11,7 @@ const path = require('path');
 //
 // With the synced guide, this generator writes:
 // - pages/validators/validator-handover.mdx: the guide whole, after the
-//   generated note, with its two release-package phrases in their web form;
+//   generated note, with its release-package phrases in their web form;
 // - the nav entry in pages/validators/_meta.json;
 // - the handover text of the Upgrade Guide and the upgrade-token row of the
 //   Setup Guide (BLOCKS below).
@@ -30,12 +30,16 @@ const GENERATED_NOTE =
 
 const NAV = { key: 'validator-handover', title: 'Upgrade With No Downtime', after: 'upgrade' };
 
-// The guide is written for the release package. On the web these two phrases
-// say where the files are. Each must occur exactly once (line breaks may differ).
+// The guide is written for the release package. On the web these phrases say
+// where the files are. Each must occur exactly once (line breaks may differ); an
+// optional one may also be absent.
 const WEB_PHRASES = [
   {
+    // Guides up to node dca5d3a32/acc89ab87 ship handover-call.py; from
+    // f897379fe the Docker steps use the node CLI and the guide no longer has it.
     from: /`handover-call\.py`,\s+beside\s+this\s+guide/g,
     to: '`handover-call.py` (in the release package, beside `docker-compose.yaml`)',
+    optional: true,
   },
   {
     from: /This\s+guide\s+ships\s+with\s+each\s+release,\s+beside\s+the\s+setup\s+guide\./g,
@@ -120,9 +124,10 @@ function switchBlock(text, block, shown) {
 function webGuide(guide) {
   let page = guide.trimEnd();
   if (!/^# /.test(page)) throw new Error(`${GUIDE} must start with an H1 title`);
-  for (const { from, to } of WEB_PHRASES) {
+  for (const { from, to, optional } of WEB_PHRASES) {
     const n = (page.match(from) || []).length;
-    if (n !== 1) throw new Error(`${GUIDE}: the release-package phrase ${from} occurs ${n} times, expected once`);
+    if (n === 0 && optional) continue;
+    if (n !== 1) throw new Error(`${GUIDE}: the release-package phrase ${from} occurs ${n} times, expected ${optional ? 'at most ' : ''}once`);
     page = page.replace(from, () => to);
   }
   return `${GENERATED_NOTE}${page}\n`;

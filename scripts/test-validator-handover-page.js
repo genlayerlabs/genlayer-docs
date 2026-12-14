@@ -87,10 +87,33 @@ test('a hand edit of the generated page is flagged', () => {
   assert.deepStrictEqual(verify(tmp), []);
 });
 
-test('a guide without one of the release-package phrases fails', () => {
+test('a guide without the release phrase fails', () => {
   const saved = read(GUIDE);
-  fs.writeFileSync(at(GUIDE), saved.replace('beside this guide', 'next to this guide'));
-  assert.throws(() => render(tmp), /release-package phrase .* occurs 0 times/);
+  fs.writeFileSync(at(GUIDE), saved.replace('beside the setup', 'next to the setup'));
+  assert.throws(() => render(tmp), /release-package phrase .* occurs 0 times, expected once/);
+  fs.writeFileSync(at(GUIDE), saved);
+});
+
+// From node f897379fe the Docker steps use the node CLI: the guide has no
+// handover-call.py, and the page is generated without that phrase.
+test('a guide without handover-call.py (node CLI in Docker) works', () => {
+  const saved = read(GUIDE);
+  fs.writeFileSync(at(GUIDE), saved.replace(/^published: .*\n/m, 'published: `genlayernode handover status` shows the state\n'));
+  quiet(() => updateHandoverPage(tmp));
+  const page = read(PAGE);
+  assert.ok(page.includes('This guide also ships in each release package (`validator-handover.md`). It describes'));
+  assert.ok(page.includes('published: `genlayernode handover status` shows the state'));
+  assert.ok(!/handover-call|beside the setup/.test(page));
+  assert.deepStrictEqual(verify(tmp), []);
+  fs.writeFileSync(at(GUIDE), saved);
+  quiet(() => updateHandoverPage(tmp));
+  assert.deepStrictEqual(verify(tmp), []);
+});
+
+test('the handover-call.py phrase twice fails', () => {
+  const saved = read(GUIDE);
+  fs.writeFileSync(at(GUIDE), `${saved}\nagain: \`handover-call.py\`, beside this guide\n`);
+  assert.throws(() => render(tmp), /handover-call.* occurs 2 times, expected at most once/);
   fs.writeFileSync(at(GUIDE), saved);
 });
 
