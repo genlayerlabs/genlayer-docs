@@ -8,19 +8,19 @@
   "partners": "Partners",
   "FAQ": "FAQ",
   "skills": {
-    "title": "Skills \ud83e\udd16",
+    "title": "Skills 🤖",
     "type": "page",
     "href": "https://skills.genlayer.com/",
     "newWindow": true
   },
   "blog": {
-    "title": "Blog \ud83d\udcda",
+    "title": "Blog 📚",
     "type": "page",
     "href": "https://genlayer.com/blog",
     "newWindow": true
   },
   "bulkdownload": {
-    "title": "Bulk Download \ud83e\udd16",
+    "title": "Bulk Download 🤖",
     "type": "page",
     "href": "/full-documentation.txt",
     "newWindow": true
