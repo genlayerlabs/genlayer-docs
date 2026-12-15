@@ -183,6 +183,7 @@ jobs:
           source_path: ${{ steps.set_params.outputs.source_path }}
           target_path: ${{ steps.set_params.outputs.target_path }}
           filter_pattern: ${{ steps.set_params.outputs.filter_pattern }}
+          optional: ${{ steps.set_params.outputs.optional }}
 
   aggregate-results:
     name: 'Aggregate Sync Results'
@@ -428,6 +429,7 @@ jobs:
           - \`npm run node-update-monitoring-docker-compose\`
           - \`npm run node-update-monitoring-alloy-config\`
           - \`npm run node-update-greybox\`
+          - \`npm run node-update-handover\`
           - \`npm run node-generate-api-docs\`
 
           Please review the changes and merge if everything looks correct.
@@ -502,11 +504,14 @@ jobs:
               "config") title="⚙️ Config File Sync" ;;
               "config_bradbury") title="⚙️ Config File Sync (Bradbury)" ;;
               "config_bradbury_manifest") title="📜 Protocol Manifest Sync (Bradbury)" ;;
+              "config_clarke") title="⚙️ Config File Sync (Clarke)" ;;
+              "config_clarke_manifest") title="📜 Protocol Manifest Sync (Clarke)" ;;
               "docker_compose") title="🐳 Docker Compose Sync" ;;
               "docker_compose_monitoring") title="🐳 Docker Compose Sync (Monitoring)" ;;
               "env_example") title="🔑 Environment File Sync (.env.example)" ;;
               "alloy_config") title="📊 Alloy Config Sync" ;;
               "greybox_setup") title="🔧 Greybox Setup Guide Sync" ;;
+              "validator_handover") title="🔁 Validator Handover Guide Sync" ;;
               "api_gen") title="🔧 API Gen Methods Sync" ;;
               "api_debug") title="🐛 API Debug Methods Sync" ;;
               "api_ops") title="📊 API Ops Methods Sync" ;;

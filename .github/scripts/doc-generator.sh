@@ -15,6 +15,7 @@ GENERATORS=(
   node-update-monitoring-docker-compose
   node-update-monitoring-alloy-config
   node-update-greybox
+  node-update-handover
   node-publish-manifests
   node-generate-api-docs
 )

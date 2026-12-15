@@ -30,8 +30,18 @@ echo "Node commit: $COMMIT ($REF)"
 
 SNAPSHOT=$(mktemp -d)
 trap 'rm -rf "$SNAPSHOT"' EXIT
-# shellcheck disable=SC2046
-git -C "$NODE_REPO" archive "$COMMIT" $(bash .github/scripts/node-sync-params.sh --sources) | tar -x -C "$SNAPSHOT"
+# Only the paths this commit has, as CI's sparse checkout: an older tag lacks
+# some (configs/node/clarke.* before v0.6.2). The sync step then keeps the docs
+# file for an optional type and fails for any other.
+sources=()
+for src in $(bash .github/scripts/node-sync-params.sh --sources); do
+  if git -C "$NODE_REPO" cat-file -e "$COMMIT:$src" 2>/dev/null; then
+    sources+=("$src")
+  else
+    echo "Not in $REF: $src"
+  fi
+done
+git -C "$NODE_REPO" archive "$COMMIT" "${sources[@]}" | tar -x -C "$SNAPSHOT"
 
 if sed --version >/dev/null 2>&1 && yq --version 2>/dev/null | grep -q 'version v4'; then
   bash .github/scripts/run-sync-matrix.sh "$SNAPSHOT"
