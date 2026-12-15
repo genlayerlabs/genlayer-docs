@@ -12,7 +12,7 @@ description: "Use the GenLayer Python SDK for fee-funded transactions, lifecycle
 pip install genlayer-py
 ```
 
-For the Consensus v0.6 preview, install the explicit v0.19 release candidate published in the release notes. PyPI prerelease versions are not selected by every unconstrained installer, so pin the RC directly.
+Hosted Studionet (Studio v0.123) requires `genlayer-py` 0.19.0 or later for fee-funded deploys and writes. See the [Consensus v0.6 migration guide](/developers/consensus-v06-migration) for compatible tool versions and fee requirements.
 
 ## Create a client
 
@@ -26,7 +26,7 @@ client = create_client(chain=localnet, account=account)
 
 Use `testnet_clarke` (genlayer-py 0.19.2 or later) or `testnet_bradbury` for the public testnets: both are chain ID 4221 and differ only in their contract addresses.
 
-Use the matching v0.19 RC's Studio-dev chain definition for the v0.123 preview. Do not substitute stable Studionet: Studio-dev is chain ID 61997 and has its own consensus deployment.
+Use `studionet` for hosted Studionet (chain ID 61999). For Studio-dev preview testing, use the Studio-dev chain definition from the SDK version that matches the preview deployment. Studio-dev uses chain ID 61997 and has its own consensus deployment.
 
 ## Read a contract
 
