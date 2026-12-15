@@ -1,5 +1,5 @@
 ---
-description: "GenLayer network environments and connection details: testnet, Studio, and localnet RPC endpoints, chain IDs, and wallet configuration."
+description: "GenLayer network environments and connection details: mainnet chain, testnet, Studio, and localnet RPC endpoints, chain IDs, and wallet configuration."
 ---
 
 import { Callout } from 'nextra-theme-docs'
@@ -12,6 +12,21 @@ GenLayer operates as two layers: the **GenLayer RPC** handles intelligent contra
 For the full RPC reference, see [GenLayer Node API](/api-references/genlayer-node).
 
 For transfers and staking, connect to the **GenLayer Chain RPC**. Intelligent-contract methods such as `gen_call` require a **GenLayer node RPC**; the Conduit chain RPC does not provide them. Use a Phase 3-compatible GenLayer node endpoint for SDK intelligent-contract operations.
+
+---
+
+## GenLayer Chain (mainnet)
+
+The mainnet GenLayer Chain: the Arbitrum Orbit L2 that settles to Ethereum, with GEN as its gas token. Use it for GEN transfers and bridging. For token addresses and bridge routes, see [GEN Token](/gen-token).
+
+| Setting | Value |
+|:--|:--|
+| **GenLayer Chain RPC** | `https://rpc.chain.genlayer.com` |
+| **Chain ID** | 42424242 |
+| **Currency** | GEN |
+| **Chain Explorer** | [scan.chain.genlayer.com](https://scan.chain.genlayer.com/) |
+
+<AddToWallet chain={{chainId: "0x28757b2", chainName: "GenLayer Chain", rpcUrls: ["https://rpc.chain.genlayer.com"], nativeCurrency: {name: "GEN Token", symbol: "GEN", decimals: 18}, blockExplorerUrls: ["https://scan.chain.genlayer.com"]}} />
 
 ---
 
