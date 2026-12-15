@@ -12,13 +12,19 @@ This workflow automatically synchronizes documentation from the `genlayerlabs/ge
 ### What it does
 
 1. **Prepare**: Detects version from input or automatically finds latest tag
-2. **Sync Files** (parallel matrix strategy, 6 sync types):
+2. **Sync Files** (parallel matrix strategy, one job per sync type). The list of sync types is
+   `.github/scripts/node-sync-params.sh` (`--list`); for example:
    - **Changelog files** → `content/validators/changelog/`
    - **Config file** → `content/validators/config.yaml`
+   - **Network configs and protocol manifests** (Bradbury, Clarke) → `content/validators/<network>.yaml`, `content/validators/<network>.protocol-manifest.json`
    - **Docker Compose file** → `content/validators/docker-compose.yaml`
    - **API gen method docs** → `pages/api-references/genlayer-node/gen/` (filtered by regex)
    - **API debug method docs** → `pages/api-references/genlayer-node/debug/` (filtered by regex)
    - **API ops method docs** → `pages/api-references/genlayer-node/ops/`
+
+   A node file missing from the synced version fails its job, except for the optional types
+   (`OPTIONAL_TYPES` in `node-sync-params.sh`): the Clarke files, which the node ships from
+   v0.6.2. For those the sync keeps the docs file as it is.
 3. **Aggregate Results**: Merges all synced files from parallel jobs into single artifact
 4. **Generate Docs**: 
    - Applies synced files to specific directories (avoids deleting unrelated content)

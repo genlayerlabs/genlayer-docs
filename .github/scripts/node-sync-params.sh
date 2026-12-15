@@ -9,7 +9,7 @@ set -euo pipefail
 #   node-sync-params.sh --list         sync types, one per line
 #   node-sync-params.sh --sources      node repo paths to fetch, one per line
 #   node-sync-params.sh <sync_type>    title=, source_path=, target_path=,
-#                                      filter_pattern= lines (GITHUB_OUTPUT format)
+#                                      filter_pattern=, optional= lines (GITHUB_OUTPUT format)
 #
 # Environment:
 #   SOURCE_ROOT       where the node snapshot is checked out (default: source-repo)
@@ -32,6 +32,8 @@ TABLE="changelog|Changelog|${CHANGELOG_PATH}|content/validators/changelog|.*
 config|Config File|configs/node/config.yaml.example|content/validators/config.yaml|.*
 config_bradbury|Config File (Bradbury)|configs/node/bradbury.yaml.example|content/validators/bradbury.yaml|.*
 config_bradbury_manifest|Protocol Manifest (Bradbury)|configs/node/bradbury.protocol-manifest.json|content/validators/bradbury.protocol-manifest.json|.*
+config_clarke|Config File (Clarke)|configs/node/clarke.yaml.example|content/validators/clarke.yaml|.*
+config_clarke_manifest|Protocol Manifest (Clarke)|configs/node/clarke.protocol-manifest.json|content/validators/clarke.protocol-manifest.json|.*
 docker_compose|Docker Compose File|release/docker-compose.yaml|content/validators/docker-compose.yaml|.*
 docker_compose_monitoring|Docker Compose File (Monitoring)|release/docker-compose.yaml|content/validators/docker-compose-monitoring.yaml|.*
 env_example|Environment File (.env.example)|release/.env.example|content/validators/env.example|.*
@@ -40,6 +42,14 @@ greybox_setup|Greybox Setup Guide|release/greybox-setup-guide.md|content/validat
 api_gen|API Gen Methods|${API_GEN_PATH}|pages/api-references/genlayer-node/gen|${API_GEN_REGEX}
 api_debug|API Debug Methods|${API_DEBUG_PATH}|pages/api-references/genlayer-node/debug|${API_DEBUG_REGEX}
 api_ops|API Ops Methods|${API_OPS_PATH}|pages/api-references/genlayer-node/ops|.*"
+
+# Types whose node file may be missing from the synced node tag. The node ships
+# configs/node/clarke.* from v0.6.2; v0.6.1 and its v0.6.1.x hotfixes do not.
+# For these types a missing node file is not an error: the sync keeps the docs
+# file as it is (sync.sh reports "kept"). Every other type fails the sync when
+# its node file is missing. Remove a type from this list once no node release
+# line the docs can still sync from lacks its file.
+OPTIONAL_TYPES="config_clarke config_clarke_manifest"
 
 # Rows of the selected types (all rows when SYNC_TYPES is unset).
 selected() {
@@ -75,5 +85,10 @@ case "${1:-}" in
     echo "source_path=$SOURCE_ROOT/$src"
     echo "target_path=$target"
     echo "filter_pattern=$filter"
+    if [[ " $OPTIONAL_TYPES " == *" $1 "* ]]; then
+      echo "optional=true"
+    else
+      echo "optional=false"
+    fi
     ;;
 esac

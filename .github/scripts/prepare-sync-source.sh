@@ -7,12 +7,20 @@ set -euo pipefail
 # Used by .github/actions/sync-files and scripts/simulate-node-sync.sh.
 #
 # Usage: prepare-sync-source.sh <sync_type> <source_path>
+# Environment:
+#   SYNC_OPTIONAL  "true" for a type whose node file may be missing (node-sync-params.sh
+#                  optional=): a missing source is printed as is and sync.sh keeps the
+#                  docs file. For every other type a missing source is an error.
 
 TYPE="$1"
 SOURCE="$2"
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [[ ! -e "$SOURCE" ]]; then
+  if [[ "${SYNC_OPTIONAL:-false}" == "true" ]]; then
+    echo "$SOURCE"
+    exit 0
+  fi
   echo "Source not found: $SOURCE" >&2
   exit 1
 fi
