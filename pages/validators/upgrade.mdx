@@ -51,6 +51,15 @@ Breaking changes involve a new consensus deployment. The old database is incompa
 
 ## Migration Notes
 
+### v0.6.1 to v0.6.2 (Non-breaking)
+
+- v0.6.2 is a normal stop and start upgrade: follow the [non-breaking upgrade](#non-breaking-upgrade) steps.
+- At that start, set the upgrade token `GENLAYERNODE_NODE_UPGRADE_TOKEN` in the node's environment. With it, the upgrade from v0.6.2 to the next version can be an upgrade with no downtime (a validator handover).
+  - Use a long random secret, for example from `openssl rand -hex 32`, and the same secret on every node of the validator.
+  - The node reads it only at a start, so set it now, at the v0.6.2 start.
+  - It has no `config.yaml` key. With Docker, add it to the `.env` file next to your `docker-compose.yaml`. Keep it secret, like the keystore password.
+- From v0.6.2, `genlayernode run --upgrade` starts a standby node, which signs nothing until it adopts a validator. Do not start your validator with it.
+
 ### v0.5.x to v0.6.0 (Breaking)
 
 - Bradbury Phase 3 is a new deployment on the Bradbury chain (chain ID 4221), with a new `consensusaddress` and a new staking contract. Validators of earlier phases are not carried over: join again as a validator, with stake, on Phase 3. Follow the [breaking upgrade](#breaking-change-upgrade) steps.
@@ -65,7 +74,7 @@ Breaking changes involve a new consensus deployment. The old database is incompa
 - Docker: if you mount your own GenVM config files (for example a customized LLM config for greyboxing, in a `docker-compose.override.yml`), move every mount from `/app/third_party/genvm/config/<file>` to `/app/opt/genvm/current/config/<file>`. v0.6 no longer reads the old path, so a mount left there is ignored without an error and the image's default config loads.
 - Docker: the compose project is named `genlayer-node`, so `docker compose up` from a new version's directory replaces the containers of the previous version instead of failing with "container name ... already in use".
 - Monitoring: the `CENTRAL_*` URLs and credentials have no defaults. Alloy stops at startup if any is unset. See [Monitoring](/validators/monitoring).
-- Do not use `genlayernode run --upgrade` in v0.6: the call that resumes the node is not available yet, so the node waits forever.
+- Do not use `genlayernode run --upgrade` in v0.6.0 and v0.6.1: the call that resumes the node is not available, so the node waits forever.
 
 ### v0.4.x to v0.5.0 (Breaking)
 
