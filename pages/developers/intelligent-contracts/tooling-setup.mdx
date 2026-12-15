@@ -302,7 +302,7 @@ gltest tests/integration/ -v -s --network studionet
 
 **Setup:** account with private keys, genlayer-test 0.30.2 or later
 
-The most realistic environment — the public GenLayer testnet for testing contracts, with real validators. You don't get full validator logs like you do with local Studio, so this is best for final pre-production validation rather than active debugging. Reads need a Clarke GenLayer node RPC, which is not published yet; see [Networks](/developers/networks#testnet-clarke).
+The most realistic environment — the public GenLayer testnet for testing contracts, with real validators. You don't get full validator logs like you do with local Studio, so this is best for final pre-production validation rather than active debugging. Reads go through the Clarke GenLayer RPC, `https://rpc.clarke.genlayer.com`, and transactions show up in the [Clarke explorer](https://scan.clarke.genlayer.com/); see [Networks](/developers/networks#testnet-clarke).
 
 ```bash
 gltest tests/integration/ -v -s --network testnet_clarke
