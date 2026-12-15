@@ -3,23 +3,24 @@
   "understand-genlayer-protocol": "Discover the Protocol",
   "developers": "Build on GenLayer",
   "validators": "Run a Validator",
+  "gen-token": "GEN Token",
   "api-references": "API References",
   "partners": "Partners",
   "FAQ": "FAQ",
   "skills": {
-    "title": "Skills 🤖",
+    "title": "Skills \ud83e\udd16",
     "type": "page",
     "href": "https://skills.genlayer.com/",
     "newWindow": true
   },
   "blog": {
-    "title": "Blog 📚",
+    "title": "Blog \ud83d\udcda",
     "type": "page",
     "href": "https://genlayer.com/blog",
     "newWindow": true
   },
   "bulkdownload": {
-    "title": "Bulk Download 🤖",
+    "title": "Bulk Download \ud83e\udd16",
     "type": "page",
     "href": "/full-documentation.txt",
     "newWindow": true

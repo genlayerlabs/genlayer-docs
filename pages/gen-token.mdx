@@ -1,0 +1,107 @@
+---
+description: "Official GEN token addresses on every network, GenLayer Chain connection details, bridge routes, and where GEN trades."
+---
+
+import { Callout } from 'nextra-theme-docs'
+import AddToWallet from '../components/AddToWallet'
+
+# GEN Token
+
+GEN is the native token of GenLayer. It pays for gas on GenLayer Chain and is the asset validators and delegators stake. Total supply at genesis is 4,200,000,000 GEN, minted on Ethereum.
+
+This page lists the official addresses and routes. Check any address you are given against it.
+
+<Callout type="warning">
+The addresses on this page are the only official GEN contracts. The GenLayer team never asks for your seed phrase or private key, and never asks you to send tokens to "verify" a wallet.
+</Callout>
+
+---
+
+## Token addresses
+
+| Network | Address | Notes |
+|:--|:--|:--|
+| **Ethereum** | [`0x4242424228C275C5b44E24C53f081E9246025a2f`](https://etherscan.io/token/0x4242424228C275C5b44E24C53f081E9246025a2f) | ERC-20, 18 decimals. Canonical token; `totalSupply()` here is the total supply. |
+| **GenLayer Chain** | Native token | GEN is the gas token; there is no token contract. |
+| **Base** | [`0xDcDd3A0425770Fea7f4D90FD8810e08FDe6b2CA9`](https://basescan.org/token/0xDcDd3A0425770Fea7f4D90FD8810e08FDe6b2CA9) | Bridged from Ethereum through the Base standard bridge. |
+| **Arbitrum One** | [`0xE2a8347aCef3021262Cb9B6A014083840431C0d5`](https://arbiscan.io/token/0xE2a8347aCef3021262Cb9B6A014083840431C0d5) | Bridged from Ethereum through the Arbitrum standard gateway. |
+| **BNB Chain** | [`0x4968bc2ff0332215Cc7e476547226891ea9Fa7B3`](https://bscscan.com/token/0x4968bc2ff0332215Cc7e476547226891ea9Fa7B3) | LayerZero OFT. |
+| **X Layer** | [`0xAA88273B0BF2Aefa6d93CDe00296556EF5ff0888`](https://web3.okx.com/explorer/x-layer/evm/address/0xAA88273B0BF2Aefa6d93CDe00296556EF5ff0888/contract) | LayerZero OFT. |
+
+GEN liquidity at launch is on Ethereum, Base and GenLayer Chain.
+
+---
+
+## GenLayer Chain
+
+GenLayer Chain is the Arbitrum Orbit L2 that settles to Ethereum and uses GEN as its gas token.
+
+| Setting | Value |
+|:--|:--|
+| **RPC** | `https://rpc.chain.genlayer.com` |
+| **Chain ID** | 42424242 |
+| **Currency** | GEN (18 decimals) |
+| **Explorer** | [scan.chain.genlayer.com](https://scan.chain.genlayer.com/) |
+
+<AddToWallet chain={{chainId: "0x28757b2", chainName: "GenLayer Chain", rpcUrls: ["https://rpc.chain.genlayer.com"], nativeCurrency: {name: "GEN Token", symbol: "GEN", decimals: 18}, blockExplorerUrls: ["https://scan.chain.genlayer.com"]}} />
+
+For testnet connection details, see [Networks & RPCs](/developers/networks).
+
+---
+
+## Bridging GEN
+
+### Ethereum to GenLayer Chain
+
+The chain's own bridge. GEN deposited on Ethereum arrives as native GEN at the same address on GenLayer Chain, usually within a few minutes.
+
+1. Approve the Inbox to spend your GEN: call `approve(inbox, amount)` on the GEN token (`0x4242424228C275C5b44E24C53f081E9246025a2f`).
+2. Call `depositERC20(amount)` on the Inbox: `0x02B6709f98249938ca7538505DD5f42dEB7075Ae`.
+
+<Callout type="warning">
+Deposit from a regular wallet (EOA). A deposit sent from a Safe or any other contract is credited to an aliased address on GenLayer Chain, not to the contract's own address.
+</Callout>
+
+### Base and GenLayer Chain
+
+A Hyperlane route moves GEN between Base and GenLayer Chain in both directions. Each transfer pays a flat fee of 5 GEN on top of the amount.
+
+| Side | Route contract | Hyperlane domain |
+|:--|:--|:--|
+| **Base** | `0xB2De2313A23112ba89e71423357B32BeaCfFFDB7` | 8453 |
+| **GenLayer Chain** | `0x161a04366139f9FDA8a2A05Db589b9210b62920d` | 42424242 |
+
+- **Base to GenLayer Chain:** approve the Base route for the amount plus 5 GEN, then call `transferRemote(42424242, recipient, amount)`.
+- **GenLayer Chain to Base:** call `transferRemote(8453, recipient, amount)` and attach the amount plus 5 GEN as value.
+
+`recipient` is the destination address left-padded to 32 bytes. `quoteTransferRemote` returns the exact total before you send.
+
+### Ethereum and Base
+
+GEN on Base is the Ethereum token bridged through the Base standard bridge (`L1StandardBridge`: `0x3154Cf16ccdb4C6d922629664174b904d80F2C35`). Deposits arrive on Base in a few minutes.
+
+---
+
+## Where GEN trades
+
+### Exchanges
+
+- [Gate](https://x.com/Gate/status/2132785654207578328)
+- [Bitget](https://x.com/bitget/status/2132764427984466106)
+- [Kraken](https://x.com/krakenlistings/status/2132762780478660763)
+- [KuCoin](https://x.com/kucoincom/status/2132774253191971022)
+- [Bitvavo](https://bitvavo.com/en/upcoming-listings)
+
+### On-chain
+
+| Network | Pool | Pair |
+|:--|:--|:--|
+| **Base** | [`0x4760B87BD7d5bABEAb498987b94541f00Ce8F04d`](https://basescan.org/address/0x4760B87BD7d5bABEAb498987b94541f00Ce8F04d) | GEN / USDC (Aerodrome) |
+
+---
+
+## More
+
+- **Tokenomics:** [portal.genlayer.foundation/genesis/tokenomics](https://portal.genlayer.foundation/genesis/tokenomics/)
+- **Vesting grants:** [vesting.genlayer.foundation](https://vesting.genlayer.foundation)
+- **Staking:** [Staking Contract Guide](/developers/staking-guide)
