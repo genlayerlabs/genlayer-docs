@@ -1,0 +1,33 @@
+---
+description: "Choose a validator, track delegation shares and compounding, and learn how to withdraw GEN or switch validators."
+---
+
+# Delegating GEN
+
+When you delegate, you choose a validator and deposit GEN into the protocol's Staking contract. Your wallet controls the delegation. The validator can use the added weight in consensus but cannot withdraw your GEN.
+
+These steps describe normal consensus staking. The [Portal's pre-mainnet program](/staking/foundation-delegation) and [epoch zero](/validators/epoch-zero) have different withdrawal rules.
+
+## Choose a validator
+
+Check the network and the validator's **ValidatorWallet** address. This contract identifies the validator. Use it as the target of your delegation in the staking interface. Never send GEN directly to the node operator.
+
+- **Active status.** Check the [active validator list](/api-references/genlayer-cli/staking/staking/active-validators). A registered validator can be outside the active set and miss out on work and rewards.
+- **Reliability.** Review [validator history](/api-references/genlayer-cli/staking/staking/validator-history) and [validator status](/api-references/genlayer-cli/staking/staking/validator-info). Repeated missed duties can suspend a validator. Faults such as failing to reveal a vote can cost delegators part of their GEN through [slashing](/understand-genlayer-protocol/core-concepts/optimistic-democracy/slashing).
+- **Existing delegation.** More delegated GEN can increase the validator's chance of selection. It also means more shares split the delegation rewards. The largest pool need not earn the most per GEN.
+
+## Deposit and track your shares
+
+Use the [delegator join command](/api-references/genlayer-cli/staking/staking/delegator-join) on a supported network. Check the [staking minimum](/staking#two-ways-to-stake) and leave enough GEN for network fees. You can delegate to several validators, each with a separate balance.
+
+Under the normal [activation rules](/understand-genlayer-protocol/core-concepts/optimistic-democracy/staking#epoch-activation-and-priming), a deposit in epoch 10 becomes active in epoch 12 if the validator remains eligible and its updates are processed on time. Check [delegation info](/api-references/genlayer-cli/staking/staking/delegation-info) to distinguish pending deposits from active stake.
+
+Your **shares** record your fraction of that validator's delegation pool. Suppose you own 100 of its 1,000 shares. If the pool earns 50 GEN, your stake grows by 5 GEN. You still have 100 shares, each worth more GEN. That's how [rewards compound](/staking/rewards) without a separate claim. A slash can lower the value of those same shares.
+
+## Withdraw or switch validators
+
+1. **Request an exit.** Look up your current shares and use [delegator exit](/api-references/genlayer-cli/staking/staking/delegator-exit) for the validator you chose. Enter the number of shares to exit, which can differ from their value in GEN.
+2. **Wait for unbonding.** Check [the current epoch](/api-references/genlayer-cli/staking/staking/epoch-info). With a seven-epoch delay, an exit requested in epoch 20 is first eligible in epoch 27. The protocol must also price the shares and settle any outstanding slashes for the time they were active.
+3. **Claim your GEN.** Use [delegator claim](/api-references/genlayer-cli/staking/staking/delegator-claim) from the wallet that delegated. To switch validators, use the claimed GEN to join the new validator's pool. Its activation period starts with the new deposit.
+
+For Solidity examples, see [delegator operations in the Staking Contract Guide](/developers/staking-guide#delegator-operations).
