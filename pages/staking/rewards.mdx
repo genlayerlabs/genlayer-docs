@@ -1,0 +1,52 @@
+---
+description: "See how GEN issuance and fees pay validators and delegators, why there is no commission, and how to calculate a reward split."
+---
+
+# How staking rewards are split
+
+Validators can earn rewards on their own stake and a separate payment for running a node. **There is no commission on delegation.** Delegators share the rewards that their stake adds to the validator's position.
+
+## Where the GEN comes from
+
+Newly issued GEN and consensus fees fund two pools. The **staker pool** pays validators and delegators. The **operations pool** pays only validators for running nodes.
+
+| Source | Staker pool | Operations pool |
+| --- | ---: | ---: |
+| New GEN | 75% | 15% |
+| Fees after refunds | 70% | 15% |
+
+- **New GEN.** The protocol divides the staker pool by [validator weight](/staking#why-validators-seek-delegation) and the operations pool equally among active validators.
+- **Fees.** A validator earns fees for the work it performs. It shares the staker portion with delegators and keeps the operations portion.
+
+These are launch allocations from the [GenLayer Tokenomics paper, sections 4, 6 and 7](https://portal.genlayer.foundation/genesis/tokenomics/). The [economic model](/understand-genlayer-protocol/core-concepts/economic-model#reward-sources-and-routing) covers the remaining shares. Individual earnings vary with network activity, stake, and validator performance.
+
+## How weight determines the split
+
+Only the staker pool uses this split. Compute the validator's weight twice, first with just its self-stake (`S`) and then with the delegated stake (`D`) included. Both amounts are in GEN.
+
+```text
+Self-only = √(0.6 × S)
+Total     = √(0.6 × S + 0.4 × D)
+```
+
+The validator receives the fraction **self-only weight ÷ total weight** of its staker reward. Delegators receive the rest, divided in proportion to their [pool shares](/staking/delegation#deposit-and-track-your-shares).
+
+Each self-staked GEN contributes more weight than each delegated GEN. Because of the square root, the same deposit adds less weight to a larger position.
+
+## Example with a 100 GEN reward
+
+Suppose a validator has **54,000 GEN** of self-stake and **144,000 GEN** in delegations. Its self-only weight is 180 and its total weight is 300. If the staker pool allocates 100 GEN to this position, the validator receives 60 GEN and delegators split 40 GEN.
+
+| Recipient | Calculation | Reward |
+| --- | --- | ---: |
+| Validator | 180 ÷ 300 × 100 GEN | 60 GEN |
+| Delegator A (25% of shares) | 25% × 40 GEN | 10 GEN |
+| Delegator B (75% of shares) | 75% × 40 GEN | 30 GEN |
+
+If the [Foundation](/staking/foundation-delegation) is delegator B, it keeps the 30 GEN. The validator still receives 60 GEN plus any separate operations payment. The 100 GEN is illustrative, and the 60% split comes from these particular balances.
+
+## Why accept more delegation?
+
+For a validator already in the active set, more delegation can mean more committee assignments and more opportunities to earn fees. It can also help the validator keep its seat.
+
+There's no automatic increase in the validator's own staking issuance from attracting more GEN. The position receives a larger fraction of the network's staker issuance as its weight grows, but the validator's fraction of that position shrinks. The validator's own allocation depends on its self-only weight relative to the total weight of the active set.

@@ -28,12 +28,14 @@ Other protocol paths still use time-bounded **quarantine** records. Both quarant
 
 Current protocol parameters include:
 
-- 1% of stake for validator idleness or failure to reveal;
-- 5% for a leader found responsible for a deterministic violation;
-- 1% for other minority validators found responsible in that tribunal; and
-- a 10% per-epoch cap on deterministic-violation slashes.
+- A 1% base rate for validator idleness or failure to reveal.
+- A 5% base rate for a leader found responsible for a deterministic violation.
+- A 1% base rate for other minority validators found responsible in that tribunal.
+- A 10% per-epoch cap on deterministic-violation slashes.
 
-Percentage-based slashes currently draw 80% of the penalty from validator self-stake and 20% from delegated stake. These values are upgradeable protocol parameters and can differ by deployment.
+The protocol applies 80% of the **base rate** to exposed self-stake and 20% of that rate to exposed delegated stake. For example, at a 1% base rate, a validator with 50,000 GEN of self-stake loses 0.8% (400 GEN). A delegator with 1,000 GEN backing that validator loses 0.2% (2 GEN). The amounts depend on the balances exposed to the violation.
+
+These are the launch parameters in [section 8 of the GenLayer Tokenomics paper](https://portal.genlayer.foundation/genesis/tokenomics/) and can differ by deployment.
 
 ## Delayed, permissionless enforcement
 

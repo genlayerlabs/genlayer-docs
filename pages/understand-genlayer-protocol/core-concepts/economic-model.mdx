@@ -26,18 +26,7 @@ Appeal bonds are separate economic stake. The authoritative appeal charge contai
 
 Validators provide self-stake, and token holders can delegate stake to them. Selection weight combines both amounts and applies a sublinear exponent. This gives larger pools more selection probability while reducing the advantage of concentrating all stake in one validator.
 
-Current default parameters include:
-
-| Parameter | Default |
-| --- | ---: |
-| Minimum validator self-stake | 42,000 GEN |
-| Minimum delegation | 42 GEN |
-| Maximum active validators | 1,000 |
-| Self-stake weight (`alpha`) | 0.6 |
-| Weight exponent (`beta`) | 0.5 |
-| Unbonding period | 7 epochs |
-
-These are governance or deployment parameters, not constants applications should hardcode.
+See [staking on GenLayer](/staking) for launch minimums, active-set size, and unbonding, and [selection weight](/understand-genlayer-protocol/core-concepts/optimistic-democracy/staking#selection-weight) for the formula. Applications should read the parameters for their deployment.
 
 ## Reward sources and routing
 
@@ -62,7 +51,7 @@ Protocol inflation uses a different default allocation:
 | Intelligent Contract developers | 10% |
 | DeepThought DAO treasury | 0% |
 
-Stake-pool rewards are assigned according to selection weight, then shared between a validator's owner and delegators according to their stake in that pool. Stake uses share accounting, so rewards compound by increasing the GEN value represented by each share.
+The protocol allocates staker issuance by selection weight and fee rewards by work performed. For both sources, the validator owner earns the part of the staker reward attributable to self-stake. Delegators split the remainder in proportion to their pool shares. See [how staking rewards are split](/staking/rewards) for the calculation and the separate operations payments.
 
 Protocol inflation starts from a configured bootstrap rate and declines toward a configured floor. Fee and inflation parameters are governance or deployment values; applications should read or quote them rather than hardcode them.
 
