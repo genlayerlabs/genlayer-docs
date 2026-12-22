@@ -9,18 +9,31 @@ import { Callout } from 'nextra-theme-docs'
 While a GenLayer Intelligent Contract is a pure Python program, there are few things that must be present in your file.
 
 ### Version Comment
-First of all, you need to place a magic comment with the version of GenVM you wish to use on the **first** line of your file
+First of all, you need to place a magic comment with the version of GenVM you wish to use at the **very top** of your file
 ```py
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 ```
-It is similar to Solidity's `pragma solidity`. The hash after the colon identifies the exact version of the Python runtime to use, ensuring your contract always runs against the same environment.
+It is similar to Solidity's `pragma solidity`. The first line names the GenVM version line. The hash after the colon identifies the exact version of the Python runtime to use, ensuring your contract always runs against the same environment.
+
+<Callout type="warning">
+  The network must ship the runner you pin. Studio, Testnet Clarke and Testnet Bradbury all run GenVM v0.4, which ships the runner above. Clarke and Bradbury reject the older `py-genlayer:1jb45aa8…` runner, so contracts copied from older tutorials fail to deploy there.
+</Callout>
+
+<Callout type="info">
+  Some reference pages still show the older v0.2 API (`from genlayer import *`, `gl.Contract`). Translate it with the [GenVM SDK migration guide](https://sdk.genlayer.com/main/executor/v0.4.0/python-sdk/migration-guide.html).
+</Callout>
 
 ### Importing the Standard Library
 After the version comment, you can import the GenLayer standard library:
 ```py
-from genlayer import *
+import genlayer as gl
 ```
-This will import all necessary types into the global scope, and everything else under `gl` namespace.
+This gives you everything under the `gl` namespace. Import types and storage collections by name when you need them:
+```py
+from genlayer.types import *                      # Address, u256, bigint, ...
+from genlayer.storage import DynArray, TreeMap
+```
 
 ### The Contract Class
 An Intelligent Contract is a regular Python class, with a regular constructor and methods, which allows you to use your favorite IDE for type checking and auto completion. However, there are some additional requirements to make a class an Intelligent Contract.
@@ -29,7 +42,7 @@ An Intelligent Contract is a regular Python class, with a regular constructor an
 
 The GenVM makes use of decorators to identify the contract class and its methods.
 
-The contract class must extend `gl.Contract` class so that GenVM knows that it's an Intelligent Contract. There can be only one contract class in a file.
+The contract class must extend `gl.contract.Contract` class so that GenVM knows that it's an Intelligent Contract. There can be only one contract class in a file.
 
 Furthermore, public methods must be decorated with either `@gl.public.view` for read-only methods or `@gl.public.write` (or `@gl.public.write.payable`) for methods that modify storage. Constructor (`__init__`) must be private (not decorated)
 
@@ -60,11 +73,12 @@ In your contracts, you can use any Python types, but for persisted fields, there
 Here is a simple example of an Intelligent Contract that stores a name and allows changing it:
 
 ```py
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-from genlayer import *
+import genlayer as gl
 
-class Hello(gl.Contract):
+class Hello(gl.contract.Contract):
     name: str
 
     def __init__(self, name: str):

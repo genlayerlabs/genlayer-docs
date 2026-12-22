@@ -7,15 +7,16 @@ description: "Prediction Market Contract example shows how an Intelligent Contra
 The Prediction Market contract is an Intelligent Contract example that determines the outcome of a football game between two teams. The contract uses the Equivalence Principle to support accurate and consistent decision-making based on the game's resolution data.
 
 ```python filename="PredictionMarket" copy
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-from genlayer import *
+import genlayer as gl
 
 import json
 import typing
 
 
-class PredictionMarket(gl.Contract):
+class PredictionMarket(gl.contract.Contract):
     has_resolved: bool
     game_date: str
     team1: str

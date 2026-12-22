@@ -30,6 +30,13 @@ DEPENDS_RE = re.compile(r'"Depends"\s*:\s*"([^:]+):([^"]+)"')
 CODE_BLOCK_RE = re.compile(r"```py(?:thon)?[^\n]*\n(.*?)```", re.DOTALL)
 DISALLOWED_HASHES = {"test", "latest"}
 
+# Snippets on pages not yet ported to the current SDK are wrapped with the v0.2 runner.
+LEGACY_RUNNER_HASH = "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6"
+LEGACY_API_RE = re.compile(
+    r"from genlayer import \*|gl\.Contract\b|gl\.contract_interface\b|allow_storage"
+    r"|gl\.get_contract_at\b|gl\.deploy_contract\b|run_nondet_unsafe"
+)
+
 # Old API → new API. Checked in both code blocks and prose.
 DEPRECATED_APIS = {
     "gl.eq_principle_strict_eq": "gl.eq_principle.strict_eq",
@@ -55,11 +62,13 @@ def extract_python_blocks(mdx_path: Path) -> list[dict]:
 
         # Check if this is a complete contract
         has_depends = bool(DEPENDS_RE.search(code))
-        has_contract_class = "gl.Contract" in code or "@gl.contract" in code
-        has_import = "from genlayer import" in code
+        has_contract_class = any(
+            c in code for c in ("gl.Contract", "gl.contract.Contract", "@gl.contract\n")
+        )
+        has_import = "from genlayer import" in code or "import genlayer as gl" in code
 
         is_contract = has_depends or (has_import and has_contract_class)
-        is_genlayer = "gl." in code or "from genlayer" in code
+        is_genlayer = "gl." in code or "from genlayer" in code or "import genlayer" in code
 
         blocks.append(
             {
@@ -187,31 +196,43 @@ def classify_snippet(code: str) -> str:
 
 def wrap_snippet(code: str, snippet_type: str, runner_hash: str) -> str:
     """Wrap a snippet in a minimal contract shell for linting."""
+    legacy = bool(LEGACY_API_RE.search(code))
     header = (
         "# {\n"
         '#   "Seq": [\n'
         f'#     {{ "Depends": "py-genlayer:{runner_hash}" }}\n'
         "#   ]\n"
         "# }\n"
-        "from genlayer import *\n"
-        "import json\n\n"
+        + (
+            "from genlayer import *\n"
+            if legacy
+            else "import genlayer as gl\n"
+            "from genlayer.storage import DynArray, TreeMap\n"
+            "from genlayer.types import *\n"
+        )
+        + "import json\n\n"
+    )
+    shell = (
+        "@gl.contract\nclass _DocSnippet(gl.Contract):\n"
+        if legacy
+        else "class _DocSnippet(gl.contract.Contract):\n"
     )
 
     if snippet_type == "method":
         indented = textwrap.indent(code, "    ")
-        return header + "@gl.contract\nclass _DocSnippet(gl.Contract):\n" + indented
+        return header + shell + indented
 
     if snippet_type == "class-def":
-        return header + code + "\n\n@gl.contract\nclass _DocSnippet(gl.Contract):\n    pass\n"
+        return header + code + "\n\n" + shell + "    pass\n"
 
     if snippet_type == "function":
-        return header + code + "\n\n@gl.contract\nclass _DocSnippet(gl.Contract):\n    pass\n"
+        return header + code + "\n\n" + shell + "    pass\n"
 
     # statement — wrap inside a method
     indented = textwrap.indent(code, "        ")
     return (
         header
-        + "@gl.contract\nclass _DocSnippet(gl.Contract):\n"
+        + shell
         + "    @gl.public.view\n"
         + "    def _check(self):\n"
         + indented
@@ -427,7 +448,11 @@ def main():
             rel = mdx_path.relative_to(DOCS_ROOT)
             snippet_type = classify_snippet(block["code"])
             lint_errors = lint_snippet(
-                block["code"], snippet_type, runner_hash, mdx_path, block["line"]
+                block["code"],
+                snippet_type,
+                LEGACY_RUNNER_HASH if LEGACY_API_RE.search(block["code"]) else runner_hash,
+                mdx_path,
+                block["line"],
             )
             if lint_errors:
                 for e in lint_errors:

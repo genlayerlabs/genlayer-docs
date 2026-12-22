@@ -47,7 +47,7 @@ def make_genlayer(llm_responses: list):
         assert kwargs.get("response_format") == "json"
         return llm_responses.pop(0)
 
-    def run_nondet_unsafe(leader_fn, validator_fn):
+    def run_nondet(leader_fn, validator_fn):
         try:
             leader_result = Return(leader_fn())
         except UserError as e:
@@ -61,20 +61,22 @@ def make_genlayer(llm_responses: list):
     page = types.SimpleNamespace(body=b"<html>some page</html>")
     identity = lambda f: f  # noqa: E731
     gl = types.SimpleNamespace(
-        Contract=object,
+        contract=types.SimpleNamespace(Contract=object),
         public=types.SimpleNamespace(write=identity, view=identity),
         nondet=types.SimpleNamespace(
             web=types.SimpleNamespace(get=lambda url: page),
             exec_prompt=exec_prompt,
         ),
         vm=types.SimpleNamespace(
-            Return=Return, UserError=UserError, run_nondet_unsafe=run_nondet_unsafe
+            Return=Return, UserError=UserError, run_nondet=run_nondet
         ),
     )
     module = types.ModuleType("genlayer")
-    module.gl = gl
-    module.TreeMap = dict
-    module.__all__ = ["gl", "TreeMap"]
+    module.__dict__.update(vars(gl))
+    storage = types.ModuleType("genlayer.storage")
+    storage.TreeMap = dict
+    module.storage = storage
+    sys.modules["genlayer.storage"] = storage
     return module
 
 
@@ -113,14 +115,14 @@ def test_validator_rejects_out_of_set_leader_value():
     sys.modules["genlayer"] = make_genlayer([{"label": "hacked"}])
     namespace: dict = {}
     exec(compile(code, str(SNIPPETS_MDX), "exec"), namespace)
-    gl = sys.modules["genlayer"].gl
+    gl = sys.modules["genlayer"]
     captured = {}
 
     def capture(leader_fn, validator_fn):
         captured["validator_fn"] = validator_fn
         return "unused"
 
-    gl.vm.run_nondet_unsafe = capture
+    gl.vm.run_nondet = capture
     contract = namespace["PageClassifier"]()
     contract.labels = {}
     contract.classify("https://example.com/")

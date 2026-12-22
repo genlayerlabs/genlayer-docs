@@ -3,5 +3,6 @@
   "network-configuration": "Network Configuration",
   "cli-deployment": "CLI Deployment",
   "deploy-scripts": "Deploy Scripts",
-  "large-contracts": "Deploying Large Contracts"
+  "large-contracts": "Deploying Large Contracts",
+  "contract-limits": "Size and Message Limits"
 } 
