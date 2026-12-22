@@ -1,0 +1,67 @@
+---
+description: "Size limits for Intelligent Contracts: calldata, messages, non-deterministic outputs, storage and contract code, with the values live on Testnet Clarke and Bradbury."
+---
+import { Callout } from 'nextra-theme-docs'
+
+# Size and Message Limits
+
+This page lists the limits that can reject a transaction because it carries too much data. Check it before you emit large messages, return long LLM output, or store big values.
+
+<Callout type="info">
+  Values were read from Testnet Clarke and Testnet Bradbury on 2026-12-22 and were the same on both. Governance can change them. See [Read the live values](#read-the-live-values).
+</Callout>
+
+## Limits enforced by consensus
+
+These apply to each execution of a transaction. Validators run the contract with the same limits.
+
+| Limit | Value | What counts | Error when exceeded |
+|:--|:--|:--|:--|
+| Non-deterministic outputs | 32,768 bytes | The encoded results of all non-deterministic blocks in the transaction, added together | `out_of receipt nondet_output` |
+| Emitted messages, total size | 30,600 bytes | The encoded list of all messages the transaction emits, including their arguments and any contract code passed to `gl.contract.deploy()` | `out_of message_bytes` |
+| Emitted messages, count | 20 | Internal and external messages, and contract deployments | `MaxNumOfMessagesExceeded` |
+| Settlement-chain gas per transaction | 32,000,000 | The chain transaction that carries your call or deployment | Rejected by the chain RPC, or out of gas |
+
+The two byte limits also apply to `gen_call` simulations, so you can test them without sending a transaction. The message count does not: a simulation that emits 21 messages succeeds, but consensus rejects the real transaction.
+
+A single message with no arguments already takes about 544 bytes, because every message carries fixed fields.
+
+## Calldata
+
+There is no separate byte limit for the calldata of a write or a deployment. The gas limit above caps it: every byte costs gas, so a large argument can make the transaction impossible to submit. In practice, JSON-RPC requests stop being accepted at about 31 KB of payload. See [Deploying Large Contracts](./large-contracts).
+
+Read calls go through a GenLayer node, which has its own defaults. A node operator can change them:
+
+| Node limit | Default | Config key |
+|:--|:--|:--|
+| `gen_call` `data` length | 128 KB (131,072 characters of hex, about 64 KB of raw data) | `node.rpc.max_calldata_bytes` |
+| HTTP request body | 10 MB | `node.rpc.max_request_body_bytes` |
+
+## Storage
+
+There is no fixed size limit for a contract's storage. Each transaction pays for the storage it writes, so its fee budget limits how much it can write. A transaction that runs out of that budget fails. See [Fee Profiling and Estimation](/developers/decentralized-applications/fee-profiling-and-estimation).
+
+## Stay within the limits
+
+- **Return only what validators must agree on.** Extract a label, number or short summary inside the non-deterministic block instead of returning the whole web page.
+- **Pass references, not content.** Store a large value once and send its key or hash in the message.
+- **Split large batches.** Process a fixed number of items per transaction and continue in the next one.
+- **Upload large code in chunks.** Use the [bootstrapper](./large-contracts) for contracts that do not fit in one transaction.
+
+## Read the live values
+
+The two byte limits come from `FeeManager` and the message count from `Messages`. Both are contracts on the GenLayer Chain, and their addresses differ between Clarke and Bradbury. Resolve them through the AddressManager listed on the [Networks](/developers/networks) page:
+
+```bash
+RPC=https://rpc.testnet-chain.genlayer.com
+ADDRESS_MANAGER=0x... # from the Networks page
+
+FEE_MANAGER=$(cast call $ADDRESS_MANAGER 'getAddress(string)(address)' FeeManager --rpc-url $RPC)
+MESSAGES=$(cast call $ADDRESS_MANAGER 'getAddress(string)(address)' Messages --rpc-url $RPC)
+
+cast call $FEE_MANAGER 'maxEqOutputsBytes()(uint256)' --rpc-url $RPC
+cast call $FEE_MANAGER 'maxSubmittedMessagesBytes()(uint256)' --rpc-url $RPC
+cast call $MESSAGES 'maxAllocatedMessages()(uint256)' --rpc-url $RPC
+```
+
+A transaction keeps the limits that were in force when it was activated.

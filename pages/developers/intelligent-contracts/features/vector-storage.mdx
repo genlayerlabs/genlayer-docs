@@ -12,7 +12,7 @@ The Vector Store provides several powerful features for managing text data:
 You can store text data as vector embeddings, which are mathematical representations of the text, allowing for efficient similarity comparisons. Each stored text is associated with a vector and metadata.
 
 #### 2. Similarity Calculation
-The Vector Store allows you to calculate the similarity between a given text and stored vectors using cosine similarity. This is useful for finding the most semantically similar texts, enabling applications like recommendation systems or text-based search.
+The Vector Store allows you to calculate how close a given text is to the stored vectors, using the distance metric you choose. This is useful for finding the most semantically similar texts, enabling applications like recommendation systems or text-based search.
 
 #### 3. Metadata Management
 Along with the text and vectors, you can store additional metadata (any data type) associated with each text entry. This allows developers to link additional information (e.g., IDs or tags) to the text for retrieval.
@@ -24,30 +24,37 @@ The Vector Store provides standard CRUD (Create, Read, Update, Delete) operation
 To use the Vector Store in your Intelligent Contracts, you will interact with its methods to add and retrieve text data, calculate similarities, and manage vector storage. Below are the details of how to use this feature.
 
 #### Importing Vector Store
-First, import the VectorStore class from the standard library in your contract:
+`VecDB` and the embedding models come from the `genlayer_embeddings` package. Declare the `py-lib-genlayer-embeddings` runner in the contract header, as in the example below, and import `numpy` before `genlayer`:
 
 ```python
-from backend.node.genvm.std.vector_store import VectorStore
+import numpy as np
+import genlayer as gl
+import genlayer_embeddings as gle
 ```
+
+`gle.VecDB` takes four type parameters: the vector element type, the vector dimension, the stored value type, and the distance metric (`gle.EuclideanDistance`, `gle.ManhattanDistance` or `gle.ChebyshevDistance`).
 
 #### Creating a Contract with Vector Store
 Here’s an example of a contract using the Vector Store for indexing and searching text logs:
 
 ```python
+# v0.4.0
 # {
 #   "Seq": [
-#     { "Depends": "py-lib-genlayermodelwrappers:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" },
-#     { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+#     { "Depends": "py-lib-genlayer-embeddings:hqpree1t3470fnac2aeee1y5c2205k22bgk1p98sg8m3s1ndmxbg" },
+#     { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 #   ]
 # }
 
-from genlayer import *
-import genlayermodelwrappers
 import numpy as np
+import genlayer as gl
+import genlayer_embeddings as gle
+from genlayer.types import *
 from dataclasses import dataclass
+import typing
 
 
-@allow_storage
+@gl.storage.allow
 @dataclass
 class StoreValue:
     log_id: u256
@@ -55,14 +62,16 @@ class StoreValue:
 
 
 # contract class
-class LogIndexer(gl.Contract):
-    vector_store: VecDB[np.float32, typing.Literal[384], StoreValue]
+class LogIndexer(gl.contract.Contract):
+    vector_store: gle.VecDB[
+        np.float32, typing.Literal[384], StoreValue, gle.EuclideanDistance
+    ]
 
     def __init__(self):
         pass
 
     def get_embedding_generator(self):
-        return genlayermodelwrappers.SentenceTransformer("all-MiniLM-L6-v2")
+        return gle.SentenceTransformer("all-MiniLM-L6-v2")
 
     def get_embedding(
         self, txt: str
@@ -86,14 +95,14 @@ class LogIndexer(gl.Contract):
     @gl.public.write
     def add_log(self, log: str, log_id: int) -> None:
         emb = self.get_embedding(log)
-        self.vector_store.insert(emb, StoreValue(text=log, log_id=u256(log_id)))
+        self.vector_store.insert(emb, StoreValue(text=log, log_id=log_id))
 
     @gl.public.write
     def update_log(self, log_id: int, log: str) -> None:
         emb = self.get_embedding(log)
         for elem in self.vector_store.knn(emb, 2):
             if elem.value.text == log:
-                elem.value.log_id = u256(log_id)
+                elem.value.log_id = log_id
 
     @gl.public.write
     def remove_log(self, id: int) -> None:

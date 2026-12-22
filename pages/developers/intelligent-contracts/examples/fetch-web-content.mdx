@@ -7,13 +7,14 @@ description: "FetchWebContent Contract shows how an Intelligent Contract fetches
 The FetchWebContent contract is an Intelligent Contract example that fetches web content, stores it in contract state, and uses the [comparative equivalence principle](/developers/intelligent-contracts/equivalence-principle#comparative-equivalence-principle) so all nodes agree on the same web content. The contract retrieves `https://example.com/`, decodes the response body as UTF-8 text, stores the result in `content`, and exposes it through `show_content()`.
 
 ```python
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-from genlayer import *
+import genlayer as gl
 import typing
 
 
-class FetchWebContent(gl.Contract):
+class FetchWebContent(gl.contract.Contract):
     content: str
 
     def __init__(self):
@@ -113,7 +114,7 @@ Use `render` instead of `get` when the page needs a browser to execute JavaScrip
 Here's an example of using HTML mode:
 
 ```python
-class FetchHTMLContent(gl.Contract):
+class FetchHTMLContent(gl.contract.Contract):
     html_content: str
 
     def __init__(self):
