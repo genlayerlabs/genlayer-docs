@@ -11,11 +11,14 @@ SOURCE_PATH="$3"
 TARGET_PATH="$4"
 FILTER_PATTERN="${5:-.*}"
 EXCLUDE_FILES="${6:-README,CHANGELOG,.gitignore,.gitkeep}"
+# SYNC_OPTIONAL=true (node-sync-params.sh optional=): a missing source keeps the target.
+SYNC_OPTIONAL="${SYNC_OPTIONAL:-false}"
 
 # Initialize metrics and lists
 added=0
 updated=0
 deleted=0
+kept=false
 added_files=()
 updated_files=()
 deleted_files=()
@@ -168,6 +171,13 @@ elif [[ -d "$SOURCE_PATH" ]]; then
         echo "         This prevents accidental mass deletion of target files"
     fi
     fi  # End of non-empty directory check
+elif [[ "$SYNC_OPTIONAL" == "true" ]]; then
+    # This node version does not ship the file (configs/node/clarke.* before
+    # v0.6.2). Keep the docs file as it is: it still goes into the artifact
+    # below, so the merged sync does not delete it.
+    echo "Source not found: $SOURCE_PATH"
+    echo "Kept: $(basename "$TARGET_PATH") (optional type; this node version does not ship it)"
+    kept=true
 else
     echo "Source not found: $SOURCE_PATH"
     exit 1
@@ -197,6 +207,11 @@ cat > "$REPORT_FILE" <<EOF
 ### Synced Files Location
 Path: \`${TARGET_PATH}\`
 EOF
+
+if [[ "$kept" == "true" ]]; then
+    echo "" >> "$REPORT_FILE"
+    echo "Kept as is: this node version does not ship \`$(basename "$SOURCE_PATH")\`." >> "$REPORT_FILE"
+fi
 
 # Add file lists to report
 if [[ ${#added_files[@]} -gt 0 ]]; then
