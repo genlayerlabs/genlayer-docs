@@ -276,6 +276,7 @@ These curated tables are grouped by protocol area. They explain the errors most 
 | `RecoverRangeBeyondIssued()` | `0x82eacf35` | recoverRecipient range is past the issued count | Use a range within issued |
 | `RecoverRangeInvalid()` | `0xd1402d7e` | recoverRecipient range is invalid | Provide a valid range |
 | `RemovingTransactionFromPendingQueueFailed()` | `0x866b818f` | Failed to remove tx from the pending queue | Internal queue operation failed |
+| `TooFewValidatorsForAdmission(uint256,uint256)` | `0x024e1a36` | Not enough active validators to admit a transaction. Observed on Clarke as `(0, 5)` while the active validator count was 0; argument meanings are not documented here. Not in the v0.6 snapshot below; it comes from the newer Clarke deployment | Wait until the network has an active validator set (see [Epoch Zero](/validators/epoch-zero)) |
 | `TransactionAlreadyAccepted()` | `0x7bdaa2b4` | Transaction has already been accepted | No re-acceptance |
 | `TransactionCanNotBeAddedToAcceptedQueue()` | `0xcdcfa366` | Tx cannot be added to the accepted queue | State disallows enqueue |
 | `TransactionCanNotBeAddedToPendingQueue()` | `0x406a3bbb` | Tx cannot be added to the pending queue | State disallows enqueue |
