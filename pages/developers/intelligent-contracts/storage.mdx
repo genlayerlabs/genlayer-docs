@@ -23,7 +23,7 @@ For storage declaration GenLayer uses contract class fields.
 
 Example:
 ```py
-class PersistentContract(gl.Contract):
+class PersistentContract(gl.contract.Contract):
     minter: Address
 
     def __init__(self):
@@ -42,7 +42,7 @@ In your contracts, you can use any Python types, but for persisted fields, there
 Simple examples:
 
 ```py
-class PersistentContract(gl.Contract):
+class PersistentContract(gl.contract.Contract):
     a: str
     b: bytes
     # c: list[str]           # ❌ `list` is forbidden!
@@ -62,7 +62,7 @@ These types implement python `collections.abc.MutableSequence` and `collections.
 They can be encoded into calldata as-is as well, which means that following code is correct:
 
 ```py
-class PersistentContract(gl.Contract):
+class PersistentContract(gl.contract.Contract):
     storage: DynArray[str]
 
     @gl.public.view
@@ -79,22 +79,22 @@ class PersistentContract(gl.Contract):
 You can use other python classes in storage, for example:
 
 ```py
-@allow_storage
+@gl.storage.allow
 @dataclass
 class User:
     name: str
     birthday: datetime.datetime
 
-class Contract(gl.Contract):
+class Contract(gl.contract.Contract):
     users: DynArray[User]
 ```
 
-Note that you must decorate them with `@allow_storage`. This is done to prevent [confusion](#differences-from-regular-python-types)
+Note that you must decorate them with `@gl.storage.allow`. This is done to prevent [confusion](#differences-from-regular-python-types)
 
 However, there is a tricky case: allocating storage generics in-memory. It is different from regular python syntax because storage types don't have type erasure due to fixed memory layout.
 
 ```py
-@allow_storage
+@gl.storage.allow
 @dataclass
 class User:
     data: TreeMap[str, str]
@@ -125,25 +125,26 @@ Struct types are zero-initialized "recursively"
 Required for **generic storage classes** only. Regular dataclasses use normal initialization.
 
 ```python
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-from genlayer import *
+import genlayer as gl
 from dataclasses import dataclass
 import datetime
 
-@allow_storage
+@gl.storage.allow
 @dataclass
 class User:
     name: str
     birthday: datetime.datetime
 
-@allow_storage
+@gl.storage.allow
 @dataclass
 class Gen[T]:
     name: T
     birthday: datetime.datetime
 
-class Contract(gl.Contract):
+class Contract(gl.contract.Contract):
     user: User
     gen_user: Gen[bytes]
 

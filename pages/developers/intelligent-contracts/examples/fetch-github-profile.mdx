@@ -7,13 +7,14 @@ description: "FetchGitHubProfile Contract shows how a GenLayer Intelligent Contr
 The FetchGitHubProfile contract is a GenLayer Intelligent Contract example that fetches a GitHub profile page and stores its content in contract state. The example shows how to use the [comparative Equivalence Principle](/developers/intelligent-contracts/equivalence-principle#comparative-equivalence-principle) so all nodes agree on the same profile content.
 
 ```python
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-from genlayer import *
+import genlayer as gl
 import typing
 
 
-class FetchGitHubProfile(gl.Contract):
+class FetchGitHubProfile(gl.contract.Contract):
     github_profile: str
 
     def __init__(self):

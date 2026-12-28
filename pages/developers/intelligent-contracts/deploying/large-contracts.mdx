@@ -10,6 +10,8 @@ A deployment carries the whole contract source in one transaction. Two limits ca
 - The settlement chain caps the gas of a single transaction and the size of a block. Deploying costs gas per byte of source, so the gas cap turns into a source-size cap of a few tens of KB, depending on the network
 - JSON-RPC sends the payload hex-encoded, which doubles its size; in practice the request stops being accepted at about 31 KB
 
+For the limits on messages, non-deterministic outputs and storage, see [Size and Message Limits](./contract-limits).
+
 A contract that does not fit can still be deployed. Deploy a small **bootstrapper** contract first, upload the real code to it in chunks, then switch the contract over to that code. The contract keeps its address and becomes the uploaded contract.
 
 <Callout type="info">

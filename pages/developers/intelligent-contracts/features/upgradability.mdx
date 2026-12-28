@@ -31,13 +31,13 @@ To make a contract upgradable, you need to:
 2. Expose a method that replaces the contract code
 
 ```python
-# v0.1.0
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-from genlayer import *
+import genlayer as gl
 
 
-class UpgradableStorage(gl.Contract):
+class UpgradableStorage(gl.contract.Contract):
     storage: str
 
     def __init__(self, initial_storage: str):
@@ -72,13 +72,13 @@ class UpgradableStorage(gl.Contract):
 The upgraded contract code must maintain the **same storage layout** for compatibility. Only the code changes — all storage data, the upgraders list, and locked slots persist across upgrades.
 
 ```python
-# v0.1.0
-# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-from genlayer import *
+import genlayer as gl
 
 
-class UpgradableStorage(gl.Contract):
+class UpgradableStorage(gl.contract.Contract):
     # Storage layout must remain compatible with v1
     storage: str
 
@@ -173,4 +173,4 @@ def test_upgradable_storage():
     assert contract_v2.get_storage_length(args=[]).call() == 5
 ```
 
-See [GenVM specification](https://sdk.genlayer.com/v0.2.7/spec/04-contract-interface/04-upgradability.html) for the full technical details.
+See [GenVM specification](https://sdk.genlayer.com/main/executor/v0.4.0/spec/04-contract-interface/04-upgradability.html) for the full technical details.

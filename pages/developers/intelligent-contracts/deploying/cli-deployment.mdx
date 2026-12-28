@@ -17,7 +17,7 @@ genlayer deploy --contract <contractPath> [options]
 
 **Options:**
 - `--contract <contractPath>`: Path to the Python contract file
-- `--rpc <rpcUrl>`: Custom RPC URL (optional)
+- `--rpc <rpcUrl>`: Use another endpoint of the selected network (optional). It does not switch networks
 - `--args <args...>`: Constructor arguments (space-separated)
 
 ## Basic Examples
@@ -38,25 +38,28 @@ genlayer deploy --contract contracts/betting_contract.py --args "World Cup 2024"
 
 ### Deploy to Specific Networks
 
-You can deploy to different networks by using the `--rpc` option or by setting your default network:
+Select the network first, then deploy:
 
 ```bash
-# Deploy to localnet with custom RPC
-genlayer deploy --contract contracts/my_contract.py --rpc http://localhost:4000/api
-
-# Deploy to studionet
-genlayer deploy --contract contracts/my_contract.py --rpc https://studio.genlayer.com/api
-
-# Deploy scripts to specific network
-genlayer deploy --rpc https://custom-network.com/api
-```
-
-**Alternative: Set default network first**
-```bash
-# Set network then deploy
 genlayer network set testnet-clarke
+genlayer network info
 genlayer deploy --contract contracts/my_contract.py
 ```
+
+The built-in networks are `localnet`, `studionet`, `studio-dev`, `testnet-clarke` and `testnet-bradbury`. See [Network Configuration](./network-configuration).
+
+<Callout type="warning">
+  Do not use `--rpc` to switch networks. It changes only the endpoint: the CLI keeps the consensus contract addresses of the selected network. Clarke and Bradbury share chain ID 4221, so a chain ID check does not catch the mistake.
+</Callout>
+
+Use `--rpc` only for another endpoint of the network you selected, such as your own node:
+
+```bash
+genlayer network set testnet-clarke
+genlayer deploy --contract contracts/my_contract.py --rpc https://my-clarke-node.example.com
+```
+
+For a network that is not built in, create a profile with [`genlayer network add`](./network-configuration#custom-deployment-profiles).
 
 ## Constructor Arguments
 
