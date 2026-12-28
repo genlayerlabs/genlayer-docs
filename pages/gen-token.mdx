@@ -1,5 +1,5 @@
 ---
-description: "Official GEN token addresses on every network, GenLayer Chain connection details, bridge routes, and where GEN trades."
+description: "Find official GEN token addresses, GenLayer Chain connection details, bridges, markets, and an overview of GEN tokenomics."
 ---
 
 import { Callout } from 'nextra-theme-docs'
@@ -7,7 +7,7 @@ import AddToWallet from '../components/AddToWallet'
 
 # GEN Token
 
-GEN is the native token of GenLayer. It pays for gas on GenLayer Chain and is the asset validators and delegators stake. Total supply at genesis is 4,200,000,000 GEN, minted on Ethereum.
+GEN is the native token of GenLayer. It pays for gas on GenLayer Chain and secures consensus through [staking and delegation](/staking). Total supply at genesis is 4,200,000,000 GEN, minted on Ethereum.
 
 This page lists the official addresses and routes. Check any address you are given against it.
 
@@ -104,8 +104,12 @@ GEN on Base is the Ethereum token bridged through the Base standard bridge (`L1S
 
 ---
 
-## More
+## Tokenomics
 
-- **Tokenomics:** [portal.genlayer.foundation/genesis/tokenomics](https://portal.genlayer.foundation/genesis/tokenomics/)
-- **Vesting grants:** [vesting.genlayer.foundation](https://vesting.genlayer.foundation)
-- **Staking:** [Staking Contract Guide](/developers/staking-guide)
+The genesis supply includes both transferable GEN and GEN that unlocks over time. **Vesting** releases existing tokens. **Issuance** creates new GEN under a schedule that declines toward a long-term rate calculated on the genesis supply.
+
+The launch design allocates 90% of scheduled issuance to [stakers and validator operators](/staking/rewards) and up to 10% to [developers](/developers/decentralized-applications/developer-nft-rewards). The protocol burns unused developer issuance. Transaction fees also fund rewards.
+
+See the [GenLayer Tokenomics paper](https://portal.genlayer.foundation/genesis/tokenomics/) for allocations, unlock dates, and the issuance schedule. For individual grants, see the [vesting portal](https://vesting.genlayer.foundation).
+
+For staking transactions from Solidity, see the [Staking Contract Guide](/developers/staking-guide).

@@ -37,6 +37,7 @@ const llmsTxt = read('llms.txt');
 const fullDocs = read('full-documentation.txt');
 const llmsFull = read('llms-full.txt');
 const apiBundle = read('api-references/llms-full.txt');
+const stakingBundle = read('staking/llms-full.txt');
 
 // 1. Coverage floors (update deliberately if pages are intentionally removed)
 const llmsTxtLinks = (llmsTxt.match(/^- \[/gm) || []).length;
@@ -74,6 +75,8 @@ const anchors = [
   [fullDocs, 'full-documentation.txt', 'Source: https://docs.genlayer.com/api-references/genlayer-js'],
   [fullDocs, 'full-documentation.txt', 'Source: https://docs.genlayer.com/validators/setup-guide'],
   [fullDocs, 'full-documentation.txt', 'Equivalence Principle'],
+  [stakingBundle, 'staking/llms-full.txt', 'Source: https://docs.genlayer.com/staking/rewards'],
+  [stakingBundle, 'staking/llms-full.txt', 'Source: https://docs.genlayer.com/staking/foundation-delegation'],
   [apiBundle, 'api-references/llms-full.txt', 'validator-deposit'],
   [apiBundle, 'api-references/llms-full.txt', 'gen_call'],
 ];

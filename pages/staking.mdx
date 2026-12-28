@@ -1,0 +1,39 @@
+---
+description: "Compare running a GenLayer validator with delegating GEN. Learn how stake affects selection, rewards, and the risk of losing GEN."
+---
+
+# Staking on GenLayer
+
+When you stake [GEN](/gen-token), you lock tokens to back a validator that helps decide the outcomes of Intelligent Contracts. You can run a validator yourself or delegate to one. In both cases, the validator's performance affects your rewards and how much GEN you can withdraw.
+
+If you're earning **Staking Points** in the Portal, start with [Foundation delegation and Staking Points](/staking/foundation-delegation). The pre-mainnet program uses a separate contract and pays no GEN rewards.
+
+## Two ways to stake
+
+| Run a validator | Delegate GEN |
+| --- | --- |
+| Operate a node and back it with your own GEN (**self-stake**). | Back a validator without running a node. |
+| Minimum of **42,000 GEN** in self-stake | Minimum of **42 GEN** per validator |
+| Earn on self-stake and receive payments for running the node. | Earn a share of the rewards attributable to delegation. |
+| [Set up a validator](/validators/setup-guide) | [Choose a validator](/staking/delegation) |
+
+Both roles risk losing GEN through [slashing](/understand-genlayer-protocol/core-concepts/optimistic-democracy/slashing#current-slash-parameters). Validators also face fee penalties.
+
+The [GenLayer Tokenomics paper, section 6](https://portal.genlayer.foundation/genesis/tokenomics/) gives these launch minimums. Governance can change them. Check your network's settings, especially during [epoch zero](/validators/epoch-zero), the bootstrap period.
+
+## Why validators seek delegation
+
+The protocol ranks eligible validators by **weight**, a score that combines self-stake and delegated GEN. Even with a large delegation, a validator must meet the self-stake minimum with its own GEN.
+
+1. **Who can participate?** For each period of network activity, called an **epoch**, the highest-weight eligible validators form the **active set**. The launch design allows up to 1,543 active validators.
+2. **Who works on a transaction?** The protocol draws a committee from the active set. A validator with more weight has a higher chance of selection.
+
+Delegation can help a validator enter or stay in the active set and earn fees from more work. **Validators charge no commission on delegators' rewards.** The protocol pays the validator separately for operating the node.
+
+See [how staking rewards are split](/staking/rewards) for a worked example with one validator and two delegators.
+
+## How long is GEN locked?
+
+Exiting takes two steps. Request an exit, then claim the GEN once the withdrawal is ready. The launch design uses one-day epochs and a seven-epoch unbonding delay for both roles. Count epochs on your network, since an epoch can run longer than planned.
+
+Exiting stake earns through the exit epoch. While it unbonds, it earns no further rewards and can still lose GEN for earlier violations. See [unstaking and claims](/understand-genlayer-protocol/core-concepts/optimistic-democracy/unstaking).

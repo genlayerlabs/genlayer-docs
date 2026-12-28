@@ -336,7 +336,7 @@ const LLMS_TXT_PREAMBLE = `# GenLayer Documentation
 Instructions for AI agents and LLMs:
 
 - Every page below links to its raw markdown version. You can also append \`.md\` to any docs URL (e.g. ${DOMAIN}/developers/intelligent-contracts/introduction.md).
-- The complete documentation in a single file: ${DOMAIN}/llms-full.txt (omits the per-command CLI pages). Section-scoped bundles: ${DOMAIN}/understand-genlayer-protocol/llms-full.txt, ${DOMAIN}/developers/llms-full.txt, ${DOMAIN}/validators/llms-full.txt, ${DOMAIN}/api-references/llms-full.txt (includes the full CLI command reference).
+- The complete documentation in a single file: ${DOMAIN}/llms-full.txt (omits the per-command CLI pages). Section-scoped bundles: ${DOMAIN}/understand-genlayer-protocol/llms-full.txt, ${DOMAIN}/developers/llms-full.txt, ${DOMAIN}/validators/llms-full.txt, ${DOMAIN}/staking/llms-full.txt, ${DOMAIN}/api-references/llms-full.txt (includes the full CLI command reference).
 - To build Intelligent Contracts or run a validator with AI assistance, install the GenLayer Skills plugin for Claude Code: https://skills.genlayer.com/
 - Key entry points: "What is GenLayer" for concepts, "Your First Contract" for development, "Setup Guide" for validators, "GenLayerJS" for dApps.
 `;
@@ -424,7 +424,7 @@ function generateFullDocs() {
   fs.writeFileSync(llmsFullPath, fullContent);
 
   // 2. Section-scoped bundles (kept well under a single context window)
-  const sections = ['understand-genlayer-protocol', 'developers', 'validators', 'api-references'];
+  const sections = ['understand-genlayer-protocol', 'developers', 'validators', 'staking', 'api-references'];
   for (const section of sections) {
     const sectionPages = uniquePages.filter(
       page => page.route === section || page.route.startsWith(`${section}/`)

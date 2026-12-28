@@ -4,16 +4,16 @@ description: "Learn how validator self-stake, delegation, selection weight, epoc
 
 import { Callout } from "nextra-theme-docs";
 
-# Staking
+# Validator keys and staking mechanics
 
-Validators stake GEN to become eligible for consensus duties. Other token holders can delegate GEN to a validator without operating a node. Stake secures the protocol, influences validator selection, earns rewards, and remains exposed to protocol penalties.
+Validators stake GEN to become eligible for consensus duties. Other token holders can delegate GEN to a validator without operating a node. For a comparison of the two roles, their rewards, and the risks, start with [staking on GenLayer](/staking).
 
 ## Validators and delegators
 
 | Participant | Provides | Current minimum | Receives |
 | --- | --- | ---: | --- |
 | Validator owner | Self-stake and node operation | 42,000 GEN | Stake-pool rewards and validator-owner rewards |
-| Delegator | Stake assigned to a validator | 42 GEN | A proportional share of that validator's stake-pool rewards |
+| Delegator | Stake assigned to a validator | 42 GEN | A proportional share of the rewards attributable to delegation |
 
 Minimums and the maximum active-set size are governance-configurable. Check current network configuration before transacting.
 
@@ -69,7 +69,7 @@ Deposits, withdrawals, rewards, and penalties are staged across epochs rather th
 
 ## Rewards and risks
 
-Validators and delegators share the stake portion of transaction fees and inflation. Validator owners also receive the protocol's operations allocation. Exact rates and routing are protocol parameters; see the [economic model](/understand-genlayer-protocol/core-concepts/economic-model).
+Validators and delegators [split staker rewards by the weight each contributes](/staking/rewards). Validator owners also receive the protocol's operations allocation. See the [economic model](/understand-genlayer-protocol/core-concepts/economic-model) for fee and issuance parameters.
 
 Stake can lose value through penalties. Validators can also be temporarily banned or quarantined, which prevents new selection. Read [slashing](/understand-genlayer-protocol/core-concepts/optimistic-democracy/slashing) before choosing a validator.
 

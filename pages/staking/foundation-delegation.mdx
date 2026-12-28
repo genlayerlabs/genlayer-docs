@@ -1,0 +1,32 @@
+---
+description: "Understand what a Foundation delegation does for a validator, who keeps the GEN rewards, and when the Portal deducts Staking Points."
+---
+
+# Foundation delegation and Staking Points
+
+**A Foundation delegation can help a validator enter or stay in the active set.** The Foundation backs the validator with its own GEN. The extra weight can lead to more committee assignments and more chances to earn fees. It gives the validator no guaranteed seat or income.
+
+## Who keeps the rewards?
+
+The Foundation keeps the GEN it delegates and the rewards on that delegation. The validator earns on its self-stake and receives the protocol's separate payments for running the node. The Foundation takes no cut of those payments, and the validator takes no commission on the Foundation's rewards.
+
+The same [reward calculation](/staking/rewards#example-with-a-100-gen-reward) applies to other delegators. Each receives a share of the delegation rewards according to the pool shares they hold.
+
+## Does the Foundation deduct Staking Points?
+
+**Yes, for a points-based allocation.** The Foundation tracks Staking Points off-chain as a score for each wallet. At the Mainnet Snapshot, it records participants' balances and scores to allocate delegations among eligible participants. The Foundation sets the cost in points per delegation at that snapshot and deducts it from each recipient's score. It may convert unused points to GenLayer Points (GLP) at its discretion.
+
+This deduction affects the Portal score only. It leaves the participant's GEN balance and the validator's protocol rewards untouched. Referral points follow a separate rule. When a referrer qualifies, the Foundation credits additional points to the referrer and leaves the referred person's points intact.
+
+## Which withdrawal rules apply?
+
+- **Pre-mainnet Portal program.** The contract pays no GEN rewards. You can withdraw 24 hours after requesting an exit. The Foundation can permanently remove this delay by activating the Mainnet Switch.
+- **Consensus staking.** Your stake backs a validator and can earn [rewards in GEN](/staking/rewards). You can claim after [unbonding](/staking#how-long-is-gen-locked) and settlement of any penalties.
+
+Staking through the Portal doesn't register a validator or automatically delegate your balance. To use that GEN for consensus, withdraw it from the program contract and stake it separately.
+
+## Is a Foundation delegation guaranteed?
+
+No. The Foundation decides how many delegations to offer, checks eligibility, and can reduce, move, or withdraw its stake. A validator still has to meet the protocol's [self-stake and eligibility requirements](/staking#two-ways-to-stake).
+
+See [section 20 of the Portal Terms of Use](https://portal.genlayer.foundation/terms-of-use/) for the program rules, including referral points (F), validator allocations and ownership (J–K), and the separate Chamber selection and possible GLP conversion (L–M).
