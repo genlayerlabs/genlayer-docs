@@ -1,23 +1,24 @@
 ---
-description: "Dataclasses define structured storage-compatible data types for GenLayer Intelligent Contracts using @allow_storage."
+description: "Dataclasses define structured storage-compatible data types for GenLayer Intelligent Contracts using @gl.storage.allow."
 ---
 
 # Dataclasses
 
-Dataclasses are structured Python data types for GenLayer Intelligent Contracts, used to model method parameters, return values, and stored contract data. Use the `@allow_storage` decorator to make a dataclass compatible with contract storage.
+Dataclasses are structured Python data types for GenLayer Intelligent Contracts, used to model method parameters, return values, and stored contract data. Use the `@gl.storage.allow` decorator to make a dataclass compatible with contract storage.
 
 ## Method Parameters and Returns
 
 ```python
+from dataclasses import dataclass
 import typing
 
-@allow_storage
+@gl.storage.allow
 @dataclass
 class UserData:
     name: str
     balance: u256
  
-class SimpleContract(gl.Contract):
+class SimpleContract(gl.contract.Contract):
     users: TreeMap[Address, UserData]
     
     def __init__(self):
@@ -30,21 +31,22 @@ class SimpleContract(gl.Contract):
     @gl.public.view
     def get_user(self, user_address: str) -> TreeMap[str, typing.Any]:
         address = Address(user_address)
-        return self.users.get(address, UserData("", u256(0)))
+        return self.users.get(address, UserData("", 0))
 ```
 
 ## Generic Types
 
 ```python
+from dataclasses import dataclass
 import typing
 
-@allow_storage
+@gl.storage.allow
 @dataclass
 class Item[T]:
     data: T
     label: str
 
-class GenericContract(gl.Contract):
+class GenericContract(gl.contract.Contract):
     string_items: DynArray[Item[str]]
     
     def __init__(self):

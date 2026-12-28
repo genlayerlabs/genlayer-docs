@@ -216,5 +216,5 @@ Structure your test suite in layers:
 4. **Studio Mode last** -- run a smaller set of integration tests against `localnet` in CI to verify end-to-end behavior with real validators.
 
 <Callout type="tip">
-  Enable `direct_vm.check_pickling = True` to catch serialization bugs early. GenLayer stores contract state by pickling Python objects -- any custom class not decorated with `@allow_storage` and `@dataclass` will fail at runtime.
+  Enable `direct_vm.check_pickling = True` to catch serialization bugs early: it verifies that your leader and validator functions can be pickled, which GenVM does to run them in a separate VM. Custom classes that you keep in contract storage need the `@gl.storage.allow` decorator.
 </Callout>

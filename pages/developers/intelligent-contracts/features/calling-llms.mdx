@@ -5,7 +5,7 @@ import { Callout } from 'nextra-theme-docs'
 
 # Calling LLMs
 
-Calling LLMs in Intelligent Contracts uses `gl.nondet.exec_prompt` to execute prompts, request JSON responses, process image inputs, and return model output through `run_nondet_unsafe` with custom validation. Because LLM outputs are non-deterministic, validators should check response structure, validity, and error behavior instead of requiring exact equality.
+Calling LLMs in Intelligent Contracts uses `gl.nondet.exec_prompt` to execute prompts, request JSON responses, process image inputs, and return model output through `run_nondet` with custom validation. Because LLM outputs are non-deterministic, validators should compare the decision fields of an independent run, and check structure and error behavior, instead of requiring exact equality.
 
 ## Basic LLM Calls
 
@@ -22,7 +22,7 @@ def validator_fn(leader_result) -> bool:
     my_result = leader_fn()
     return my_result == leader_result.calldata
 
-answer = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+answer = gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
 ## JSON Response Format
@@ -42,7 +42,7 @@ def validate_structured(leader_result) -> bool:
     if not isinstance(leader_result, gl.vm.Return):
         return False
     data = leader_result.calldata
-    # Validate structure rather than exact match — LLM outputs are non-deterministic
+    # Structure only: a real contract should also compare with an independent run
     return (
         isinstance(data, dict)
         and isinstance(data.get("score"), int)
@@ -50,18 +50,21 @@ def validate_structured(leader_result) -> bool:
         and data.get("status") in ("active", "inactive")
     )
 
-result = gl.vm.run_nondet_unsafe(structured_llm_call, validate_structured)
+result = gl.vm.run_nondet(structured_llm_call, validate_structured)
 score = result['score']  # Access JSON fields
 ```
 
 <Callout type="info">
     Using `strict_eq` with LLM calls will fail consensus because LLM outputs are non-deterministic.
-    Always use `run_nondet_unsafe` with a custom validator that checks the *structure* and *validity*
-    of the response rather than requiring an exact match.
+    Use `run_nondet` with a custom validator that re-runs the task and compares the decision fields,
+    with a tolerance where needed. Checking only the structure, as the short examples on this page do,
+    does not verify the answer. See [Equivalence Principle](/developers/intelligent-contracts/equivalence-principle).
 </Callout>
 
 This approach guarantees that `exec_prompt` returns a valid JSON object, however
-correspondence to the specified format depends on the underlying LLM.
+correspondence to the specified format depends on the underlying LLM. JSON numbers such as `0.5`
+are parsed to `float`, which a non-deterministic block cannot return: ask for integers or convert
+the value before you return it.
 
 ## Image Processing
 
@@ -82,7 +85,7 @@ def validate_description(leader_result) -> bool:
     # Accept any non-empty string description
     return isinstance(leader_result.calldata, str) and len(leader_result.calldata.strip()) > 0
 
-description = gl.vm.run_nondet_unsafe(vision_analysis, validate_description)
+description = gl.vm.run_nondet(vision_analysis, validate_description)
 ```
 
 <Callout type="warning">
@@ -113,7 +116,7 @@ def validate_number(leader_result) -> bool:
     num = leader_result.calldata
     return isinstance(num, int) and 1 <= num <= 100
 
-result = gl.vm.run_nondet_unsafe(generate_number, validate_number)
+result = gl.vm.run_nondet(generate_number, validate_number)
 ```
 
 ## Defensive Response Parsing
@@ -173,7 +176,7 @@ This instructs the LLM to return JSON. It significantly improves reliability, bu
 
 ## Error Handling in LLM Calls
 
-When using LLMs inside `run_nondet_unsafe`, consider how errors affect consensus. If the LLM returns garbage, you generally want the validator to *disagree* (return `False`) rather than agree on broken output — this forces a rotation to a new leader:
+When using LLMs inside `run_nondet`, consider how errors affect consensus. If the LLM returns garbage, you generally want the validator to *disagree* (return `False`) rather than agree on broken output — this forces a rotation to a new leader:
 
 ```python
 def leader_fn():

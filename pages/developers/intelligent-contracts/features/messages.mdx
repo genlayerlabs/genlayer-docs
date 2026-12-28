@@ -24,25 +24,22 @@ The transaction enters the consensus pipeline: activation → proposal → commi
 
 ## Internal Messages (IC → IC)
 
-An internal message is an **asynchronous** call from one Intelligent Contract to another. It stays within the GenVM layer. During execution, `emit()` records the message as part of the execution result — the message is not sent immediately. The actual child transaction is only created when the parent transaction reaches the specified state (`on='accepted'` or `on='finalized'`). The child transaction then goes through consensus independently.
+An internal message is an **asynchronous** call from one Intelligent Contract to another. It stays within the GenVM layer. During execution, `emit()` records the message as part of the execution result — the message is not sent immediately. The actual child transaction is only created when the parent transaction reaches the specified state (`on='decided'` or `on='finalized'`). The child transaction then goes through consensus independently.
 
 ```python
-other = gl.get_contract_at(addr)
+other = gl.contract.get_at(addr)
 
 # Call a write method on another IC
 other.emit(on='finalized').update_status("active")
 
 # Call with value (recipient must be payable)
-other.emit(value=u256(100), on='finalized').deposit()
+other.emit(value=100, on='finalized').deposit()
 
-# Pure value transfer (triggers __receive__ on recipient)
-other.emit_transfer(value=u256(100), on='finalized')
-
-# Deploy a child contract
-addr = gl.deploy_contract(
+# Deploy a child contract, passing Salted returns its address
+addr = gl.contract.deploy(
     code=contract_code,
     args=[],
-    salt_nonce=u256(1),
+    salted=gl.contract.Salted(1),
     on='finalized',
 )
 ```
@@ -63,29 +60,22 @@ External messages are executed by the IC's ghost contract via `handleOp()`, so t
 @gl.evm.contract_interface
 class ERC20:
     class View:
-        def balance_of(self, owner: Address) -> u256: ...
+        def balanceOf(self, owner: Address, /) -> u256: ...
     class Write:
-        def transfer(self, to: Address, amount: u256) -> None: ...
+        def transfer(self, to: Address, amount: u256, /) -> None: ...
 
 # Read from an EVM contract (gl.message.contract_address is your own address)
-balance = ERC20(token_address).view().balance_of(gl.message.contract_address)
+balance = ERC20(token_address).view().balanceOf(gl.message.contract_address)
 
 # Write to an EVM contract (value is optional, defaults to 0)
 ERC20(token_address).emit().transfer(recipient, amount)
 
-# Send value to an EOA
-@gl.evm.contract_interface
-class _Recipient:
-    class View:
-        pass
-    class Write:
-        pass
-
-_Recipient(Address(eoa_address)).emit_transfer(value=u256(amount))
+# Send value to any address, without calling a contract method
+gl.chain.Account(eoa_address).emit_transfer(amount)
 ```
 
 <Callout type="info">
-  External messages can only be emitted `on='finalized'`. Using `on='accepted'` for external messages is not supported.
+  External messages are always sent on finalization, so `emit()` on an EVM interface has no `on` argument.
 </Callout>
 
 <Callout type="warning">
@@ -121,9 +111,9 @@ Every Intelligent Contract has a corresponding **ghost contract** on GenLayer Ch
 
 ## Message Context
 
-Caller and execution metadata (`sender_address`, `origin_address`, `contract_address`, `value`, `chain_id`, transaction datetime, etc.) is available via `gl.message` and `gl.message_raw`. See [Transaction Context](/developers/intelligent-contracts/features/transaction-context).
+Caller and execution metadata (`sender_address`, `origin_address`, `contract_address`, `value`, `chain_id`, transaction datetime, etc.) is available via `gl.message` and `gl.message.raw`. See [Transaction Context](/developers/intelligent-contracts/features/transaction-context).
 
-## Timing: Accepted vs Finalized
+## Timing: Decided vs Finalized
 
 Internal messages and contract deployments can execute at two different points:
 
@@ -131,28 +121,28 @@ Internal messages and contract deployments can execute at two different points:
 
 The message executes after the parent transaction is fully finalized (appeal window has closed). This is the safe default.
 
-### `on='accepted'`
+### `on='decided'`
 
 The message executes as soon as the parent transaction is accepted by initial consensus, before the appeal window closes.
 
 <Callout type="warning">
-  **Appeal risks with `on='accepted'`:**
+  **Appeal risks with `on='decided'`:**
   - The re-execution may emit the message again — potentially multiple times across appeal rounds.
   - If the appeal changes the outcome, the message may be "invalid" (would not have been emitted with the final outcome), but **it cannot be taken back** — it was already sent and executed.
   - The receiving contract must be **idempotent** and must handle duplicate or unexpected messages gracefully.
-  - Contract design must account for the possibility that accepted messages may not reflect the final state.
+  - Contract design must account for the possibility that messages emitted `on='decided'` may not reflect the final state.
 </Callout>
 
-External messages always use `on='finalized'` and cannot be emitted on acceptance.
+External messages always use `on='finalized'` and cannot be emitted earlier.
 
 ## Interfaces
 
-### IC Interfaces (`@gl.contract_interface`)
+### IC Interfaces (`@gl.contract.interface`)
 
 Define typed stubs for calling other Intelligent Contracts:
 
 ```python
-@gl.contract_interface
+@gl.contract.interface
 class Token:
     class View:
         def balance_of(self, owner: Address) -> u256: ...
@@ -164,7 +154,7 @@ balance = token.view().balance_of(user)          # typed view call
 token.emit(on='finalized').transfer(to, amount)  # typed write call
 ```
 
-This is purely for type safety and IDE autocompletion — at runtime it behaves identically to `gl.get_contract_at()`. No overhead.
+This is purely for type safety and IDE autocompletion — at runtime it behaves identically to `gl.contract.get_at()`. No overhead.
 
 ### EVM Interfaces (`@gl.evm.contract_interface`)
 
@@ -174,12 +164,14 @@ Define typed stubs matching Solidity function signatures:
 @gl.evm.contract_interface
 class IERC20:
     class View:
-        def balance_of(self, owner: Address) -> u256: ...
-        def total_supply(self) -> u256: ...
+        def balanceOf(self, owner: Address, /) -> u256: ...
+        def totalSupply(self) -> u256: ...
     class Write:
-        def transfer(self, to: Address, amount: u256) -> bool: ...
-        def approve(self, spender: Address, amount: u256) -> bool: ...
+        def transfer(self, to: Address, amount: u256, /) -> bool: ...
+        def approve(self, spender: Address, amount: u256, /) -> bool: ...
 ```
+
+Method names are used verbatim, so they must match the Solidity names. Parameters must be positional-only: list them before a `/` and pass them by position. Both the `View` and the `Write` class are required.
 
 Parameters are automatically ABI-encoded. Type mapping:
 

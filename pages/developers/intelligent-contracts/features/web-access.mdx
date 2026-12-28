@@ -16,11 +16,17 @@ def post_request():
     response = gl.nondet.web.request(
         url,
         method='POST',
-        body={}
+        body='{"key": "value"}'
     )
-    return response.status_code
+    return response.status
 
-status_code = gl.eq_principle.strict_eq(post_request)
+status = gl.eq_principle.strict_eq(post_request)
+```
+
+The response has `status`, `headers` and `body` fields. `body` is `bytes`, or `None` if the response has no body: decode it before parsing. A block can only return calldata-encodable values, so convert `float` numbers from a JSON response to integers or strings. `gl.nondet.web` also has shortcuts for each method, such as `get` and `post`.
+
+```python
+data = json.loads(response.body.decode("utf-8"))
 ```
 
 ## Web Rendering
@@ -39,17 +45,22 @@ page_html = gl.eq_principle.strict_eq(render_page)
 
 ## Screenshot Capture
 
-Take screenshots of web pages:
+Take screenshots of web pages. `render` returns a `gl.nondet.Image`, which cannot be returned from a non-deterministic block: use it inside the block, for example as an input of an LLM prompt:
 
 ```python
-def take_screenshot():
+def describe_screenshot():
     url = "https://test-server.genlayer.com/static/genvm/hello.html"
     # Capture page as image
     screenshot = gl.nondet.web.render(url, mode='screenshot')
-    return screenshot
+    return gl.nondet.exec_prompt("Describe this page", images=[screenshot])
 
-image_data = gl.eq_principle.strict_eq(take_screenshot)
+description = gl.eq_principle.prompt_comparative(
+    describe_screenshot,
+    "Both descriptions must be about the same page content"
+)
 ```
+
+The encoded image is available as `bytes` in `screenshot.raw`.
 
 ## Handling HTTP Errors
 
@@ -58,10 +69,10 @@ External APIs can return error responses. Consider checking the status code:
 ```python
 def fetch_data():
     response = gl.nondet.web.request(api_url, method='GET')
-    if response.status_code >= 400 and response.status_code < 500:
-        raise gl.vm.UserError(f"API returned client error: {response.status_code}")
-    elif response.status_code >= 500:
-        raise gl.vm.UserError(f"API temporarily unavailable: {response.status_code}")
+    if response.status >= 400 and response.status < 500:
+        raise gl.vm.UserError(f"API returned client error: {response.status}")
+    elif response.status >= 500:
+        raise gl.vm.UserError(f"API temporarily unavailable: {response.status}")
     return json.loads(response.body.decode("utf-8"))
 ```
 

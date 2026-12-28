@@ -65,6 +65,9 @@ They can be encoded into calldata as-is as well, which means that following code
 class PersistentContract(gl.contract.Contract):
     storage: DynArray[str]
 
+    def __init__(self):
+        pass
+
     @gl.public.view
     def get_complete_storage(self) -> collections.abc.Sequence[str]:
         return self.storage
@@ -87,6 +90,9 @@ class User:
 
 class Contract(gl.contract.Contract):
     users: DynArray[User]
+
+    def __init__(self):
+        pass
 ```
 
 Note that you must decorate them with `@gl.storage.allow`. This is done to prevent [confusion](#differences-from-regular-python-types)
@@ -161,10 +167,7 @@ class Contract(gl.contract.Contract):
 
         def nd():
             print('inmem: ok', user)
-            try:
-                print('storage: not ok', str(read_user))
-            except Exception as e:
-                print('storage: not ok', e)
+            print('storage: ok', str(read_user))
             print('copied out: ok', copied_out)
 
         gl.eq_principle.strict_eq(nd)
@@ -179,10 +182,7 @@ class Contract(gl.contract.Contract):
 
         def nd():
             print('inmem: ok', user)
-            try:
-                print('storage: not ok', str(read_user))
-            except Exception as e:
-                print('storage: not ok', e)
+            print('storage: ok', str(read_user))
             print('copied out: ok', copied_out)
 
         gl.eq_principle.strict_eq(nd)
@@ -190,22 +190,22 @@ class Contract(gl.contract.Contract):
 
 ### `gl.storage.copy_to_memory`
 
-Storage objects need to be copied to memory when you want to use them in non-deterministic blocks, since non-deterministic blocks cannot access storage directly:
+A storage object is a view: it reads the contract storage each time you access it, so it reflects later writes. Copy it to memory when you need a value that does not change:
 
 ```python
 # Read from storage
 storage_user = self.user
 
-# Copy to memory for use in non-deterministic blocks or other operations
+# Independent copy, for use in non-deterministic blocks or other operations
 memory_user = gl.storage.copy_to_memory(storage_user)
 
 def my_nondet_function():
-    # Storage objects cannot be used directly in nondet blocks
-    # print('storage: not accessible', storage_user)  # Error - storage not accessible!
+    # Non-deterministic blocks can read storage, but cannot write to it
+    print('storage: ok', storage_user)
 
-    # But memory objects work fine
-    print('copied out: ok', memory_user)  # Works!
-    return str(memory_user)  # String conversion also works with memory objects
+    # Memory objects work as well
+    print('copied out: ok', memory_user)
+    return str(memory_user)
 
 gl.eq_principle.strict_eq(my_nondet_function)
 ```
@@ -215,7 +215,7 @@ gl.eq_principle.strict_eq(my_nondet_function)
 Even though storage classes mimic python types, remember that they provide you only with a view on memory, not actual data that is "here". For example, consider the above example
 
 ```py
-self.users.append(User("Ada"))
+self.users.append(User("Ada", datetime.datetime.now()))
 user = self.users[-1]
 self.users[-1] = User("Definitely not Ada", datetime.datetime.now())
 assert user.name == "Definitely not Ada" # this is true!

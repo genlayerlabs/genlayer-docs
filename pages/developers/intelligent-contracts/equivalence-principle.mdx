@@ -19,7 +19,7 @@ Can validators reproduce the exact same normalized output?
 │         canonicalized (e.g., JSON with sort_keys=True).
 │         Examples: blockchain RPC, stable REST APIs.
 │
-└── NO  → Write a custom validator function (run_nondet_unsafe)
+└── NO  → Write a custom validator function (run_nondet)
           Default: produce independent evidence. Usually rerun the same task
           and compare decision fields, derived status, scores, or other stable
           outputs with explicit tolerances. Only skip the second answer when the
@@ -126,7 +126,7 @@ def resolve_match(self, match_id: str):
             and leader_data["score"] == validator_data["score"]
         )
 
-    result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    result = gl.vm.run_nondet(leader_fn, validator_fn)
 
     if result["winner"] == -1:
         raise gl.vm.UserError("Game not finished")
@@ -159,7 +159,8 @@ def update_price(self, pair: str):
     def leader_fn():
         response = gl.nondet.web.get(url)
         data = json.loads(response.body)
-        return data["price"]
+        # Cents: a non-deterministic block cannot return float
+        return round(float(data["price"]) * 100)
 
     def validator_fn(leader_result) -> bool:
         if not isinstance(leader_result, gl.vm.Return):
@@ -171,7 +172,7 @@ def update_price(self, pair: str):
             return validator_price == 0
         return abs(leader_price - validator_price) / abs(leader_price) <= 0.02
 
-    self.prices[pair] = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    self.prices[pair] = gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
 #### Quality Scoring
@@ -189,7 +190,7 @@ def evaluate_submission(self, submission_id: str):
         Rate the quality of this content on a scale of 0-10.
         Guidelines: {submission.guidelines}
         Content: {web_data.body}
-        Return JSON: {{"score": N, "analysis": "brief explanation"}}
+        Return JSON: {{"score": integer N, "analysis": "brief explanation"}}
         """
         response = gl.nondet.exec_prompt(prompt)
         return json.loads(response)
@@ -206,7 +207,7 @@ def evaluate_submission(self, submission_id: str):
         # Otherwise allow ±1 tolerance
         return abs(leader_score - validator_score) <= 1
 
-    result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    result = gl.vm.run_nondet(leader_fn, validator_fn)
     self.submissions[submission_id].score = result["score"]
     self.submissions[submission_id].analysis = result["analysis"]
 ```
@@ -222,21 +223,21 @@ The simplest way is `prompt_comparative`:
 ```python
 result = gl.eq_principle.prompt_comparative(
     evaluate_single_source,
-    principle="`outcome` field must be exactly the same. All other fields must be similar",
+    "`outcome` field must be exactly the same. All other fields must be similar",
 )
 ```
 
 This uses a special `EqComparative` prompt template — not a regular `gl.nondet.exec_prompt` call. Node operators can customize these templates to tune how their validators evaluate equivalence, improving judgment quality over time. This is a key advantage over writing your own comparison prompts.
 
-For more control while keeping this benefit, use the template directly in a custom `run_nondet_unsafe` validator. This lets you combine LLM-based comparison with programmatic checks:
+For more control while keeping this benefit, use the template directly in a custom `run_nondet` validator. This lets you combine LLM-based comparison with programmatic checks:
 
 <Callout emoji="⚠️">
   The imports below use internal module paths (`_internal`, `_decode_nondet`). The template functionality is stable and used by all convenience functions, but the import path may change in future releases.
 </Callout>
 
 ```python
-import genlayer.gl._internal.gl_call as gl_call
-from genlayer.gl.nondet import _decode_nondet
+import genlayer._internal.on_chain.gl_call as gl_call
+from genlayer.nondet import _decode_nondet
 
 @gl.public.write
 def analyze_event(self, event_id: str):
@@ -277,7 +278,7 @@ def analyze_event(self, event_id: str):
 
         return verdict
 
-    result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    result = gl.vm.run_nondet(leader_fn, validator_fn)
     self.events[event_id].outcome = result["outcome"]
     self.events[event_id].analysis = result["reasoning"]
 ```
@@ -344,8 +345,8 @@ Under the hood, this uses two special templates:
 For more control, use these templates directly. Here the leader summarizes an article, and the validator uses the `EqNonComparativeValidator` template to judge the summary:
 
 ```python
-import genlayer.gl._internal.gl_call as gl_call
-from genlayer.gl.nondet import _decode_nondet
+import genlayer._internal.on_chain.gl_call as gl_call
+from genlayer.nondet import _decode_nondet
 
 @gl.public.write
 def summarize_article(self, url: str):
@@ -389,7 +390,7 @@ def summarize_article(self, url: str):
         ).get()
         return verdict
 
-    self.summaries[url] = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    self.summaries[url] = gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
 The validator never writes its own summary — it only judges whether the leader's summary is faithful to the source. And because it uses the `EqNonComparativeValidator` template, node operators can tune the judgment prompt for their LLM.
@@ -402,37 +403,38 @@ The validator never writes its own summary — it only judges whether the leader
   Do not use non-comparative validation as a schema check. A validator that only accepts `authentic`, `suspicious`, or `inconclusive`; checks that `confidence` is between 0 and 100; and requires a non-empty summary is still trusting the leader's decision. For classification, scoring, extraction, authenticity, safety, ranking, and settlement logic, validators should almost always re-run or independently derive the answer, then compare the decision field, extracted fields, score bucket, or derived status.
 </Callout>
 
-## `run_nondet` vs `run_nondet_unsafe`
+## `run_nondet` vs `run_nondet_default`
 
 GenLayer provides two variants for custom leader/validator logic. The difference is **who handles validator errors**.
 
-When writing custom leader/validator patterns, **use `run_nondet_unsafe`** and handle errors yourself inside the validator. This is what production contracts do — it gives you full control over error classification and comparison logic. If the validator throws an unhandled exception, it counts as `Disagree` (same as returning `False`).
+When writing custom leader/validator patterns, **use `run_nondet`** and handle errors yourself inside the validator. This is what production contracts do — it gives you full control over error classification and comparison logic. If the validator throws an unhandled exception, it counts as `Disagree` (same as returning `False`).
 
 ```python
-result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+result = gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
-**`gl.vm.run_nondet`** is primarily used internally by the [convenience functions](#convenience-functions). It wraps the validator in a sandbox — if the validator throws, the sandbox catches it and compares the error against the leader's error using configurable comparison functions:
+**`gl.vm.run_nondet_default`** is primarily used internally by the [convenience functions](#convenience-functions). It wraps the validator in a sandbox — if the validator throws, the sandbox catches it and compares the error against the leader's error using configurable comparison functions:
 
 ```python
-result = gl.vm.run_nondet(
+result = gl.vm.run_nondet_default(
     leader_fn,
     validator_fn,
-    # Optional: customize how errors are compared (default: message equality)
+    # Optional: customize how errors are compared
+    # (default: equal `data` for user errors, equal `public_code` for VM errors)
     compare_user_errors=my_user_error_comparator,
     compare_vm_errors=my_vm_error_comparator
 )
 ```
 
-| | `gl.vm.run_nondet_unsafe` | `gl.vm.run_nondet` |
+| | `gl.vm.run_nondet` | `gl.vm.run_nondet_default` |
 |---|---|---|
 | **Validator errors** | Unhandled exceptions = `Disagree` | Caught by sandbox, compared automatically |
 | **Error handling** | You implement it inside `validator_fn` | Built-in with `compare_user_errors` / `compare_vm_errors` callbacks |
 | **Use for** | Custom leader/validator patterns (recommended) | Convenience functions and simple validators where built-in error comparison suffices |
 
-### Advanced Error Handling with `run_nondet_unsafe`
+### Advanced Error Handling with `run_nondet`
 
-When your contract makes external calls that can fail in different ways, you may want to classify errors and handle each type differently. With `run_nondet_unsafe`, you implement this inside the validator:
+When your contract makes external calls that can fail in different ways, you may want to classify errors and handle each type differently. With `run_nondet`, you implement this inside the validator:
 
 ```python
 ERROR_EXPECTED = "[EXPECTED]"    # Business logic errors (deterministic)
@@ -442,12 +444,14 @@ ERROR_LLM = "[LLM_ERROR]"       # LLM/GenVM errors (non-deterministic)
 
 def _handle_leader_error(leaders_res, leader_fn) -> bool:
     """Re-run leader_fn on validator and compare errors."""
-    leader_msg = leaders_res.message if hasattr(leaders_res, 'message') else ''
+    if not isinstance(leaders_res, gl.vm.UserError):
+        return False  # Leader hit a VM error — disagree
+    leader_msg = leaders_res.data
     try:
         leader_fn()
         return False  # Leader errored but validator succeeded — disagree
     except gl.vm.UserError as e:
-        validator_msg = e.message if hasattr(e, 'message') else str(e)
+        validator_msg = e.data
         # Deterministic errors: must match exactly
         if validator_msg.startswith(ERROR_EXPECTED) or validator_msg.startswith(ERROR_EXTERNAL):
             return validator_msg == leader_msg
@@ -479,8 +483,10 @@ This gives fine-grained control:
 
 The validator function receives a `gl.vm.Result` which can be one of:
 - **`gl.vm.Return[T]`** — leader succeeded; access the value via `.calldata`
-- **`gl.vm.UserError`** — leader raised an application error
-- **`gl.vm.VMError`** — leader hit a VM-level error (e.g., out of memory)
+- **`gl.vm.UserError`** — leader raised an application error; access its payload via `.data`
+- **`gl.vm.VMError`** — leader hit a VM-level error (e.g., out of memory or an unhandled exception); access its code via `.message`
+
+`run_nondet` and `run_nondet_default` themselves return the unwrapped value, not a `gl.vm.Result`.
 
 Always check the type before accessing the result:
 
@@ -498,7 +504,7 @@ GenLayer provides built-in equivalence functions for common patterns. These are 
 
 ### Strict Equality (`strict_eq`)
 
-All validators execute the same function. Results must match **exactly**. Uses `run_nondet_unsafe` under the hood.
+All validators execute the same function. Results must match **exactly**. Uses `run_nondet` under the hood.
 
 ```python
 def fetch_match_result():
@@ -522,12 +528,12 @@ result = json.loads(gl.eq_principle.strict_eq(fetch_match_result))
 
 ### Comparative (`prompt_comparative`)
 
-Both leader and validators perform the same task, then a **special LLM prompt template** compares their results against a principle you define. Uses `run_nondet` under the hood.
+Both leader and validators perform the same task, then a **special LLM prompt template** compares their results against a principle you define. Uses `run_nondet_default` under the hood.
 
 ```python
 result = gl.eq_principle.prompt_comparative(
     evaluate_source,
-    principle="`outcome` must be exactly the same. All other fields must be similar"
+    "`outcome` must be exactly the same. All other fields must be similar"
 )
 ```
 
@@ -537,7 +543,7 @@ The comparison uses a built-in `EqComparative` prompt template that node operato
 
 ### Non-Comparative (`prompt_non_comparative`)
 
-The leader performs a task, and validators evaluate the leader's output against criteria — **without repeating the task themselves**. Uses `run_nondet` under the hood.
+The leader performs a task, and validators evaluate the leader's output against criteria — **without repeating the task themselves**. Uses `run_nondet_default` under the hood.
 
 ```python
 result = gl.eq_principle.prompt_non_comparative(

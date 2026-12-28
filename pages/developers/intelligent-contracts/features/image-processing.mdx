@@ -12,9 +12,13 @@ Image Processing in Intelligent Contracts lets contracts send screenshots, photo
 Use the `images` parameter in `gl.nondet.exec_prompt()`:
 
 ```python
-from genlayer import *
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-class ReceiptVerifier(gl.Contract):
+import genlayer as gl
+
+
+class ReceiptVerifier(gl.contract.Contract):
     verified: bool
 
     def __init__(self):
@@ -25,7 +29,7 @@ class ReceiptVerifier(gl.Contract):
         def leader_fn():
             return gl.nondet.exec_prompt(
                 f"Does this receipt show a payment of {expected_amount}? "
-                "Respond as JSON: {{\"matches\": true/false, \"actual_amount\": \"...\"}}",
+                "Respond as JSON: {\"matches\": true/false, \"actual_amount\": \"...\"}",
                 images=[image_data],  # accepts raw bytes directly
                 response_format="json",
             )
@@ -36,7 +40,7 @@ class ReceiptVerifier(gl.Contract):
             my_result = leader_fn()
             return my_result["matches"] == leaders_res.calldata["matches"]
 
-        result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+        result = gl.vm.run_nondet(leader_fn, validator_fn)
         self.verified = result["matches"]
 ```
 
@@ -68,7 +72,7 @@ def compare_images(product_image: bytes, reference_image: bytes) -> bool:
             return False
         return isinstance(leaders_res.calldata, bool) and leader_fn() == leaders_res.calldata
 
-    return gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    return gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
 Each validator independently compares the images and checks the leader's boolean decision. Ambiguous photos can produce disagreement; choose a precise comparison criterion for your application. See [Calling LLMs](/developers/intelligent-contracts/features/calling-llms) for response validation patterns.
@@ -84,7 +88,7 @@ def check_website_status():
     
     return gl.nondet.exec_prompt(
         "Is this status page showing all systems operational? "
-        "Respond as JSON: {{\"all_operational\": true/false}}",
+        "Respond as JSON: {\"all_operational\": true/false}",
         images=[screenshot],
         response_format="json",
     )

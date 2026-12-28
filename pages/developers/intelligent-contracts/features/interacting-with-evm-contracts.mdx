@@ -17,13 +17,15 @@ Define EVM contract interfaces using decorators:
 @gl.evm.contract_interface
 class TokenContract:
     class View:
-        def balance_of(self, owner: Address) -> u256: ...
-        def total_supply(self) -> u256: ...
+        def balanceOf(self, owner: Address, /) -> u256: ...
+        def totalSupply(self) -> u256: ...
 
     class Write:
-        def transfer(self, to: Address, amount: u256) -> bool: ...
-        def approve(self, spender: Address, amount: u256) -> bool: ...
+        def transfer(self, to: Address, amount: u256, /) -> bool: ...
+        def approve(self, spender: Address, amount: u256, /) -> bool: ...
 ```
+
+Method names are used verbatim, so they must match the Solidity names. Parameters must be positional-only: list them before a `/` and pass them by position. Both the `View` and the `Write` class are required.
 
 ## Calling EVM Contracts
 
@@ -33,10 +35,10 @@ Interact with EVM contracts through defined interfaces:
 token_address: Address = ...
 # Read from EVM contract
 token = TokenContract(token_address)
-supply = token.view().total_supply()
+supply = token.view().totalSupply()
 
 # Write to EVM contract
-token.emit().transfer(receiver_address, u256(100))
+token.emit().transfer(receiver_address, 100)
 ```
 
 ## Balance Access

@@ -32,7 +32,7 @@ description: "Frequently asked questions about GenLayer: Intelligent Contracts, 
 <details>
   <summary>What language are Intelligent Contracts written in?</summary>
 
-  **Python.** Intelligent Contracts are Python classes extending `gl.Contract`. No Solidity required. See [Your First Contract](/developers/intelligent-contracts/first-contract).
+  **Python.** Intelligent Contracts are Python classes extending `gl.contract.Contract`. No Solidity required. See [Your First Contract](/developers/intelligent-contracts/first-contract).
 </details>
 
 <details>
@@ -56,7 +56,7 @@ description: "Frequently asked questions about GenLayer: Intelligent Contracts, 
 <details>
   <summary>Can contracts send and receive GEN (native token)?</summary>
 
-  Yes. Use `@gl.public.write.payable` to receive value, `gl.message.value` to access the amount sent, and `emit_transfer()` to send value to other contracts or EOAs. See [Value Transfers](/developers/intelligent-contracts/features/value-transfers).
+  Yes. Use `@gl.public.write.payable` to receive value, `gl.message.value` to access the amount sent, `emit(value=...)` to call a payable method of another contract, and `gl.chain.Account(address).emit_transfer(value)` to send value to any address without running contract code. See [Value Transfers](/developers/intelligent-contracts/features/value-transfers).
 </details>
 
 <details>

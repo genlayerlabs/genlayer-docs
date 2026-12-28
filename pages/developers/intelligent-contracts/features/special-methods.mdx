@@ -1,55 +1,53 @@
 ---
-description: "Special Methods in Intelligent Contracts define GenVM fallback and receive handlers for unmatched calls and value transfers."
+description: "Special Methods in Intelligent Contracts define GenVM fallback handlers for calls to undefined methods, with and without value."
 ---
 
 # Special Methods
 
-Special methods are the two methods allowed in each contract **definition** for handling undefined method calls and no-method value transfers: `__handle_undefined_method__` and `__receive__`. GenVM uses these methods when an unhandled message does not match any regular method.
+Special methods are the two methods allowed in each contract **definition** for handling undefined method calls: `__handle_undefined_method__` for calls without value and `__handle_undefined_method_payable__` for calls with value. GenVM uses these methods when a call does not match any method of the contract.
 
 > For how these methods fit into value transfer flows, see [Value Transfers](/developers/intelligent-contracts/features/value-transfers#receiving-value-without-a-method-call).
 
 ```python
-class Contract(gl.Contract):
-    @gl.public.write # .payable?
+class Contract(gl.contract.Contract):
     def __handle_undefined_method__(
         self, method_name: str, args: list[typing.Any], kwargs: dict[str, typing.Any]
     ):
         """
-        Method that is called for undefined method calls,
-        must be either ``@gl.public.write`` or ``@gl.public.write.payable``
+        Method that is called for undefined method calls without value
         """
         ...
 
-    @gl.public.write.payable
-    def __receive__(self):
+    def __handle_undefined_method_payable__(
+        self, method_name: str, args: list[typing.Any], kwargs: dict[str, typing.Any]
+    ):
         """
-        Method that is called for no-method transfers,
-        must be ``@gl.public.write.payable``
+        Method that is called for undefined method calls with value,
+        and for the ones without value if ``__handle_undefined_method__`` is not defined
         """
         ...
 ```
 
-Below is a diagram that shows how GenVM decides which method to pick, in case any regular method did not match:
+Both methods are optional. Only GenVM calls them, so they must not have a `@gl.public` decorator: decorating a method whose name starts with `__` raises `TypeError`.
+
+There is no hook for receiving value without a method call. A contract that defines `__receive__` raises `TypeError`, and a call whose method name is empty, or starts with `__` or `#`, is refused and does not reach either special method. To run code when value arrives, expose a named `@gl.public.write.payable` method.
+
+Below is a diagram that shows how GenVM decides which method to pick, in case the called method is not defined:
 
 ```mermaid
 graph TD
-    unhandled_message>unhandled message] ---> has_value[has value?]
+    undefined_method>call to undefined method] ---> has_method_name[has valid method name?]
 
-    has_value -->|yes| has_method_name[has method name?]
+    has_method_name -->|no| error1{{error}}
+    has_method_name -->|yes| has_value[has value?]
 
-    has_method_name -->|yes| fallback_defined1[__handle_undefined_method__ is defined?]
-    has_method_name -->|no| receive_defined[is __receive__ defined?]
+    has_value -->|no| fallback_defined[is __handle_undefined_method__ defined?]
+    fallback_defined -->|yes| fallback{{call __handle_undefined_method__}}
+    fallback_defined -->|no| payable_defined
 
-    receive_defined -->|no| fallback_defined1[is __handle_undefined_method__ defined?]
-    receive_defined -->|yes| receive{{call __receive__}}
-
-    fallback_defined1 -->|yes| fallback_is_payable[is __handle_undefined_method__ payable?]
-    fallback_defined1 -->|no| error3{{error}}
-
-    fallback_is_payable -->|yes| fallback1{{call __handle_undefined_method__}}
-    fallback_is_payable -->|no| error1{{error}}
-
-    has_value -->|no| fallback_defined
-    fallback_defined -->|yes| fallback2{{call __handle_undefined_method__}}
-    fallback_defined -->|no| error2{{error}}
+    has_value -->|yes| payable_defined[is __handle_undefined_method_payable__ defined?]
+    payable_defined -->|yes| payable{{call __handle_undefined_method_payable__}}
+    payable_defined -->|no| error2{{error}}
 ```
+
+The special methods only handle methods that do not exist. Calling a method that exists but is not public, or sending value to a method that is not payable, is an error.
