@@ -30,7 +30,7 @@ from genlayer.storage import DynArray
 from genlayer.types import *
 
 
-CHILD_CODE = """
+CHILD_CODE = """\
 # v0.4.0
 # { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
@@ -75,7 +75,7 @@ class MarketFactory(gl.contract.Contract):
 
 ### How it works
 
-- **`CHILD_CODE`**: the source of the contract the factory deploys. It is a regular contract, including its own `Depends` header, stored as a string. You can also read it from a file bundled with the factory, or accept it as a constructor argument and keep it in storage.
+- **`CHILD_CODE`**: the source of the contract the factory deploys. It is a regular contract, including its own `Depends` header, stored as a string. The source must start with the header comment, hence the `\` after the opening quotes: with a leading blank line GenVM does not find the header and the child fails to deploy. You can also read it from a file bundled with the factory, or accept it as a constructor argument and keep it in storage.
 - **`markets: DynArray[Address]`**: the factory's registry. Every deployed child address is appended here so clients can discover all instances by calling `get_markets()`.
 - **`gl.contract.deploy(...)`** deploys a new contract:
   - `code` is the child source as `bytes`, hence `.encode("utf-8")`.
@@ -85,7 +85,7 @@ class MarketFactory(gl.contract.Contract):
 - **Deployment is asynchronous**: the child is created in a separate transaction after `create_market` completes, so you cannot call the child in the same transaction that deploys it.
 
 <Callout type="info">
-Deployed children are immutable. To change their logic, deploy new children with updated code from the factory. See [Upgradability](/developers/intelligent-contracts/features/upgradability) if a single instance must be upgradable.
+Deployed children are immutable unless their constructor makes them upgradable. To change their logic, deploy new children with updated code from the factory. See [Upgradability](/developers/intelligent-contracts/features/upgradability) if a single instance must be upgradable.
 </Callout>
 
 ## Pass Web Content to an LLM
@@ -250,7 +250,7 @@ class CounterCaller(gl.contract.Contract):
 - **`.emit(...)`** returns a proxy for the target's write methods. Calling `increment(amount)` on it does not run `increment` now: it queues a message that runs `increment` on the `Counter` contract in a new transaction once the current transaction is accepted or finalized.
 - **Nothing is returned**: because the call runs later, you cannot use its result in `bump`. If you need a value back, read it later with `.view()`, or have the target contract emit a message back to the caller.
 - **`on="finalized"`** (the default) sends the message only after the current transaction can no longer be appealed. This is the safe choice.
-- **`on="decided"`** sends the message as soon as the transaction is accepted, which is faster. If the transaction is then appealed and re-executed, the message can be sent again, so the receiving method must tolerate duplicate calls. See [Accepted vs Finalized](/developers/intelligent-contracts/features/interacting-with-intelligent-contracts#accepted-vs-finalized).
+- **`on="decided"`** sends the message as soon as the transaction is accepted, which is faster. If the transaction is then appealed and re-executed, the message can be sent again, so the receiving method must tolerate duplicate calls. See [Decided vs Finalized](/developers/intelligent-contracts/features/interacting-with-intelligent-contracts#decided-vs-finalized).
 - **Sending value**: `emit(value=100)` also transfers GEN with the call. The receiving method must be marked `@gl.public.write.payable`. See [Value Transfers](/developers/intelligent-contracts/features/value-transfers).
 - **Sender**: inside `increment`, `gl.message.sender_address` is the address of `CounterCaller`, not the account that called `bump`.
 

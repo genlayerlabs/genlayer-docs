@@ -30,7 +30,7 @@ def validator_fn(leaders_res) -> bool:
     # Compare the decision, not the reasoning
     return my_result["give_coin"] == leaders_res.calldata["give_coin"]
 
-result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+result = gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
 Without `response_format="json"`, LLMs may wrap output in markdown code fences, add commentary, or return malformed JSON. With it, you get a parsed dict directly.
@@ -72,6 +72,16 @@ Sometimes even stable fields can differ between calls — a new CI check run sta
 def _check_ci_status(self, repo: str, commit_hash: str) -> str:
     url = f"https://api.github.com/repos/{repo}/commits/{commit_hash}/check-runs"
 
+    def derive_status(checks) -> str:
+        if not checks:
+            return "pending"
+        for c in checks:
+            if c["status"] != "completed":
+                return "pending"
+            if c["conclusion"] != "success":
+                return c["conclusion"] or "failure"
+        return "success"
+
     def leader_fn():
         response = gl.nondet.web.get(url)
         data = json.loads(response.body.decode("utf-8"))
@@ -87,26 +97,9 @@ def _check_ci_status(self, repo: str, commit_hash: str) -> str:
 
         # Compare derived status, not raw arrays
         # (check count may differ if new CI run triggered between calls)
-        def derive_status(checks):
-            if not checks:
-                return "pending"
-            for c in checks:
-                if c.get("status") != "completed":
-                    return "pending"
-                if c.get("conclusion") != "success":
-                    return c.get("conclusion", "failure")
-            return "success"
-
         return derive_status(leaders_res.calldata) == derive_status(validator_result)
 
-    checks = gl.vm.run_nondet(leader_fn, validator_fn)
-
-    if not checks:
-        return "pending"
-    for c in checks:
-        if c.get("conclusion") != "success":
-            return c.get("conclusion", "failure")
-    return "success"
+    return derive_status(gl.vm.run_nondet(leader_fn, validator_fn))
 ```
 
 The key insight: consensus doesn't require identical data — it requires agreement on the **decision**.
@@ -166,7 +159,7 @@ def _eval_rule_checks(self, checks: list, tweet_text: str) -> list:
 ```
 
 <Callout type="info">
-    `gl.vm.spawn_sandbox` runs a function in an isolated sandbox within the GenVM. `gl.vm.unpack_result` extracts the return value. Together they let you execute dynamically generated code safely. See the [genlayer-py API reference](/api-references/genlayer-py) for details.
+    `gl.vm.spawn_sandbox` runs a function in an isolated sandbox within the GenVM. `gl.vm.unpack_result` extracts the return value. Together they let you execute dynamically generated code safely. See the [GenVM SDK reference](https://sdk.genlayer.com/main/executor/v0.4.0/python-sdk/index.html) for details.
 </Callout>
 
 ### Step 3: Inject Ground Truth into LLM Prompt
@@ -207,10 +200,10 @@ ERROR_EXTERNAL = "[EXTERNAL]"   # API/network failures (non-deterministic)
 
 # In contract methods:
 if sender != bounty.owner:
-    raise ValueError(f"{ERROR_EXPECTED} Only bounty owner can validate")
+    raise gl.vm.UserError(f"{ERROR_EXPECTED} Only bounty owner can validate")
 
 if response.status != 200:
-    raise ValueError(f"{ERROR_EXTERNAL} GitHub API returned {response.status}")
+    raise gl.vm.UserError(f"{ERROR_EXTERNAL} GitHub API returned {response.status}")
 ```
 
 `[EXPECTED]` errors mean the transaction should fail consistently across all nodes. `[EXTERNAL]` errors mean the external service had a problem — the transaction may succeed on retry.

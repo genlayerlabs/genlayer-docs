@@ -15,9 +15,9 @@ Access other contracts by their address:
 ```python
 contract_address = Address("0x03FB09251eC05ee9Ca36c98644070B89111D4b3F")
 
-dynamically_typed_contract = gl.get_contract_at(contract_address)
+dynamically_typed_contract = gl.contract.get_at(contract_address)
 
-@gl.contract_interface
+@gl.contract.interface
 class GenLayerContractIface:
     class View:
         def method_name(self, a: int, b: str): ...
@@ -37,8 +37,43 @@ Call read-only methods on other contracts:
 
 ```python
 addr: Address = ...
-other = gl.get_contract_at(addr)
+other = gl.contract.get_at(addr)
 result = other.view().get_token_balance()
+```
+
+### Which State a View Reads
+
+By default, `view()` reads the **latest decided** state of the other contract. That state includes transactions that are accepted but can still be appealed, so an appeal can later change the value you read.
+
+To read only state that can no longer be appealed, ask for the finalized state:
+
+```python
+other = gl.contract.get_at(addr)
+
+# Default: latest decided state, may still change after an appeal
+decided = other.view().get_token_balance()
+
+# Latest finalized state, lags behind by the appeal window
+finalized = other.view(
+    state=gl.contract.StorageView.LATEST_FINALIZED
+).get_token_balance()
+```
+
+| `state` | What it reads |
+|---|---|
+| `gl.contract.StorageView.LATEST_DECIDED` (default) | State after the latest accepted or finalized transaction |
+| `gl.contract.StorageView.LATEST_FINALIZED` | State after the latest finalized transaction |
+
+A view never sees the effects of the transaction that is still running: storage writes that you just made, messages that you just emitted and contracts that you just deployed are not visible to it. This also applies when a contract calls `view()` on its own address.
+
+### Handling a Failed View
+
+If the called method raises `gl.vm.UserError`, `view()` raises the same error and you can catch it. A VM error, such as an unhandled exception in the other contract, ends your execution as well. Pass `catch_vm_error=True` to receive it as a `gl.vm.VMError` value instead (fatal errors, such as a timeout, are never caught):
+
+```python
+result = other.view(catch_vm_error=True).get_token_balance()
+if isinstance(result, gl.vm.VMError):
+    raise gl.vm.UserError("token contract is unavailable")
 ```
 
 ## Emitting Messages
@@ -46,38 +81,67 @@ result = other.view().get_token_balance()
 Send asynchronous messages to other contracts:
 
 ```python
-other = gl.get_contract_at(addr)
-other.emit(on='accepted').update_status("active")
+other = gl.contract.get_at(addr)
+other.emit(on='decided').update_status("active")
 other.emit(on='finalized').update_status("active")
 
 # With value (recipient method must be @gl.public.write.payable)
-other.emit(value=u256(100), on='finalized').deposit()
+other.emit(value=100, on='finalized').deposit()
 ```
 
 ## Deploying New Contracts
 
 ```python
-gl.deploy_contract(code=contract_code)
-salt_nonce: u256 = u256(1) # not zero
-child_address = gl.deploy_contract(code=contract_code, salt_nonce=salt_nonce)
+# The address is assigned by consensus and is not returned
+gl.contract.deploy(code=contract_code)
+
+# The address is predicted and returned
+child_address = gl.contract.deploy(
+    code=contract_code,
+    salted=gl.contract.Salted(1),  # not zero
+)
 ```
+
+### Getting the Child's Address
+
+What `gl.contract.deploy` returns depends on the `salted` argument:
+
+| `salted` | Child address | Return value |
+|---|---|---|
+| omitted or `None` | Assigned by consensus, not predictable | `None` |
+| nonzero `int` | Deterministic | `None` |
+| `gl.contract.Salted(n)` | Deterministic | The child's `Address` |
+
+A factory that needs to store or use the address of its child must pass `gl.contract.Salted(n)`. The address depends on the factory's address and on the salt, so use each salt only once per factory. A salt of `0` raises `ValueError`.
+
+You can also get the address without deploying, for example to pass it to another contract first:
+
+```python
+salted = gl.contract.Salted(1)
+predicted = salted.resolve()
+child_address = gl.contract.deploy(code=contract_code, salted=salted)  # same address
+```
+
+The address is known immediately, but the contract is not there yet: the child is deployed by a separate transaction. Calling `view()` on it in the transaction that deploys it fails.
 
 ## View vs Emit
 
-- **`view()`** is synchronous — it reads state from another contract and returns the result immediately. The target contract's state is read as of the current block.
+- **`view()`** is synchronous — it reads state from another contract and returns the result immediately. It reads the target contract's latest decided state unless you [ask for the finalized one](#which-state-a-view-reads).
 - **`emit()`** is asynchronous — it queues a write call that executes *after* the current transaction completes. The call is not blocking.
 
-### Accepted vs Finalized
+### Decided vs Finalized
 
 ```python
 # Fast — executes after the transaction is accepted by initial consensus
-other.emit(on='accepted').do_something()
+other.emit(on='decided').do_something()
 
 # Safe — waits until the transaction is fully finalized (after appeal window)
 other.emit(on='finalized').do_something()
 ```
 
-**`on='accepted'` has important implications.** If the emitting transaction is appealed, two things can happen:
+`on='finalized'` is the default.
+
+**`on='decided'` has important implications.** If the emitting transaction is appealed, two things can happen:
 
 1. The appeal changes the contract state such that the message should not have been emitted — but it was already sent and cannot be recalled.
 2. The transaction is re-executed during the appeal, and the message (or a similar one) is emitted again. This can repeat across multiple appeal rounds — up to ~6 times depending on the validator set size.
@@ -94,13 +158,17 @@ def __init__(self, num_workers: int):
         worker_code = f.read()
 
     for i in range(num_workers):
-        addr = gl.deploy_contract(
+        addr = gl.contract.deploy(
             code=worker_code.encode("utf-8"),
             args=[i, gl.message.contract_address],
-            salt_nonce=i + 1,
-            on="accepted",
+            salted=gl.contract.Salted(i + 1),
+            on="decided",
         )
         self.worker_addresses.append(addr)
 ```
 
-Child contracts are immutable after deployment. To update worker logic, redeploy through the factory.
+Reading `/contract/Worker.py` requires a multi-file contract (a ZIP package that uses the `py-genlayer-multi` runner). In a single-file contract, keep the child source in a string, as in [Code Snippets](/developers/intelligent-contracts/examples/snippets).
+
+The factory passes `gl.contract.Salted(i + 1)`, not the integer `i + 1`: with an integer, `deploy` returns `None` and there is no address to store.
+
+Child contracts are immutable after deployment, unless their constructor makes them [upgradable](/developers/intelligent-contracts/features/upgradability). To update the logic of immutable workers, redeploy through the factory.

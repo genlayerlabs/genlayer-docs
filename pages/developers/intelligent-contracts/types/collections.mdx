@@ -13,7 +13,7 @@ Collection Types in GenVM are storage-compatible replacements for Python's built
 ### Basic DynArray Usage
 
 ```python
-class ArrayOperations(gl.Contract):
+class ArrayOperations(gl.contract.Contract):
     # Simple arrays
     numbers: DynArray[u256]
     names: DynArray[str]
@@ -42,11 +42,11 @@ class ArrayOperations(gl.Contract):
     def get_number_at(self, index: int) -> int:
         if index < len(self.numbers):
             return self.numbers[index]
-        return u256(0)
+        return 0
     
     @gl.public.view
     def get_array_length(self) -> int:
-        return u256(len(self.numbers))
+        return len(self.numbers)
     
     @gl.public.write
     def remove_last(self):
@@ -62,26 +62,30 @@ class ArrayOperations(gl.Contract):
     def get_matrix_element(self, row: int, col: int) -> int:
         if row < len(self.matrix) and col < len(self.matrix[row]):
             return self.matrix[row][col]
-        return u256(0)
+        return 0
 ```
 
 ### DynArray with Custom Types
 
 ```python
-from genlayer import *
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
+
+import genlayer as gl
+from genlayer.storage import DynArray, TreeMap
+from genlayer.types import *
 from dataclasses import dataclass
 
-import json
 import typing
 
-@allow_storage
+@gl.storage.allow
 @dataclass
 class User:
     name: str
     age: u8
     balance: u256
  
-class UserArrayOperations(gl.Contract):
+class UserArrayOperations(gl.contract.Contract):
     users: DynArray[User]
     user_ids: DynArray[str]
     
@@ -99,7 +103,7 @@ class UserArrayOperations(gl.Contract):
         for user in self.users:
             if user.name == name:
                 return user
-        return User("", u8(0), u256(0))
+        return User("", 0, 0)
 ```
 
 ## TreeMap (Ordered Maps)
@@ -109,7 +113,7 @@ class UserArrayOperations(gl.Contract):
 ### Basic TreeMap Usage
 
 ```python
-class MapOperations(gl.Contract):
+class MapOperations(gl.contract.Contract):
     # Simple maps
     balances: TreeMap[Address, u256]
     names: TreeMap[str, str]
@@ -130,7 +134,7 @@ class MapOperations(gl.Contract):
     @gl.public.view
     def get_balance(self, address: str) -> int:
         account = Address(address)
-        return self.balances.get(account, u256(0))
+        return self.balances.get(account, 0)
     
     @gl.public.view
     def get_name(self, key: str) -> str:
@@ -145,7 +149,7 @@ class MapOperations(gl.Contract):
 ### TreeMap with Complex Values
 
 ```python
-@allow_storage
+@gl.storage.allow
 @dataclass
 class UserProfile:
     name: str
@@ -153,7 +157,7 @@ class UserProfile:
     balance: u256
     is_active: bool
  
-class UserProfileMap(gl.Contract):
+class UserProfileMap(gl.contract.Contract):
     profiles: TreeMap[Address, UserProfile]
     permissions: DynArray[str]
     user_permissions: TreeMap[Address, DynArray[str]]
@@ -167,7 +171,7 @@ class UserProfileMap(gl.Contract):
         profile = UserProfile(
             name=name,
             email=email,
-            balance=u256(0),
+            balance=0,
             is_active=True
         )
         self.profiles[address] = profile
@@ -182,7 +186,7 @@ class UserProfileMap(gl.Contract):
     @gl.public.view
     def get_profile(self, address: str) -> TreeMap[str, typing.Any]:
         account = Address(address)
-        return self.profiles.get(account, UserProfile("", "", u256(0), False))
+        return self.profiles.get(account, UserProfile("", "", 0, False))
     
     @gl.public.view
     def has_permission(self, user: str, permission: str) -> bool:

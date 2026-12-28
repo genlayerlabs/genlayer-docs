@@ -33,7 +33,7 @@ def fetch_price(self):
         return parse_price(response)
 
     # gl.nondet.web.get(api_url)                        # ✗ would fail here
-    self.price = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    self.price = gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
 ### Must be OUTSIDE nondet blocks
@@ -43,7 +43,7 @@ Several operations must happen in the deterministic context — after the nondet
 | Operation | Why |
 |-----------|-----|
 | **Storage writes** (`self.x = ...`) | Storage must only change based on consensus-agreed values |
-| **Contract calls** (`gl.get_contract_at()`) | Cross-contract calls must use deterministic state |
+| **Contract calls** (`.view()` on another contract, including an EVM one) and `self.balance` | Cross-contract calls must use deterministic state |
 | **Message emission** (`.emit()`) | Messages to other contracts/chains must be deterministic |
 | **Nested nondet blocks** | Nondet blocks cannot contain other nondet blocks |
 
@@ -52,9 +52,10 @@ Several operations must happen in the deterministic context — after the nondet
 def update_price(self, pair: str):
     def leader_fn():
         response = gl.nondet.web.get(api_url)
-        return json.loads(response.body.decode("utf-8"))["price"]
+        price = json.loads(response.body.decode("utf-8"))["price"]
+        return int(float(price) * 100)                 # cents, a block cannot return float
         # self.price = price                            # ✗ no storage writes here
-        # other = gl.get_contract_at(addr)              # ✗ no contract calls here
+        # gl.contract.get_at(addr).view().foo()         # ✗ no contract calls here
         # other.emit().notify(price)                    # ✗ no message emission here
 
     def validator_fn(leaders_res) -> bool:
@@ -63,11 +64,11 @@ def update_price(self, pair: str):
         my_price = leader_fn()
         return abs(leaders_res.calldata - my_price) / leaders_res.calldata <= 0.02
 
-    price = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+    price = gl.vm.run_nondet(leader_fn, validator_fn)
 
     # ✓ All side effects happen AFTER consensus, in deterministic context
     self.prices[pair] = price
-    oracle = gl.get_contract_at(self.oracle_address)
+    oracle = gl.contract.get_at(self.oracle_address)
     oracle.emit().price_updated(pair, price)
 ```
 
@@ -79,9 +80,11 @@ def update_price(self, pair: str):
 
 The leader and validators execute nondet blocks **independently** — each node runs its own `leader_fn` or `validator_fn`. If you wrote to storage inside a nondet block, each node would write a different value before consensus decides which one is correct. The same applies to contract calls and message emission: these must happen once, after consensus, using the agreed-upon result.
 
+Reading storage inside a nondet block is allowed. The value that a block returns must be calldata-encodable, which excludes `float`: return an integer in a smaller unit, as in the example above, or a string.
+
 ## Equivalence Principle
 
-GenLayer provides `strict_eq` for exact-match consensus and custom validator functions (`run_nondet_unsafe`) for everything else. Convenience wrappers like `prompt_comparative` and `prompt_non_comparative` exist for common patterns. For detailed information, see [Equivalence Principle](/developers/intelligent-contracts/equivalence-principle).
+GenLayer provides `strict_eq` for exact-match consensus and custom validator functions (`run_nondet`) for everything else. Convenience wrappers like `prompt_comparative` and `prompt_non_comparative` exist for common patterns. For detailed information, see [Equivalence Principle](/developers/intelligent-contracts/equivalence-principle).
 
 ### Strict Equality
 
@@ -89,8 +92,8 @@ Requires exact matches between validator outputs. Use when all nodes can converg
 
 ```python
 def fetch_current_block():
-    response = gl.nondet.web.request("https://api.example.com/block/latest")
-    data = json.loads(response)
+    response = gl.nondet.web.get("https://api.example.com/block/latest")
+    data = json.loads(response.body.decode("utf-8"))
     return json.dumps({"height": data["height"], "hash": data["hash"]}, sort_keys=True)
 
 # All validators must return the exact same string
@@ -105,7 +108,7 @@ A convenience wrapper where both leader and validators perform the same task, th
 
 ```python
 def comparative_example():
-    return gl.nondet.web.request("https://api.example.com/count")
+    return gl.nondet.web.get("https://api.example.com/count").body.decode("utf-8")
 
 # Results are compared with acceptable margin of error
 result = gl.eq_principle.prompt_comparative(
@@ -116,11 +119,11 @@ result = gl.eq_principle.prompt_comparative(
 
 ### Non-Comparative (Convenience Shortcut)
 
-A convenience wrapper where validators evaluate the leader's output against criteria without repeating the task:
+A convenience wrapper where the leader performs a task on an input, and validators evaluate the leader's output against criteria without repeating the task. The first argument is a function that returns the input, and each node runs it:
 
 ```python
 result = gl.eq_principle.prompt_non_comparative(
-    input="This product is amazing!",
+    lambda: "This product is amazing!",
     task="Classify the sentiment as positive, negative, or neutral",
     criteria="""
         Output must be one of: positive, negative, neutral
@@ -131,7 +134,7 @@ result = gl.eq_principle.prompt_non_comparative(
 
 ### Custom Validator Functions
 
-For full control over consensus logic, write a custom leader/validator pair with `run_nondet_unsafe`. This is the recommended approach for most contracts:
+For full control over consensus logic, write a custom leader/validator pair with `run_nondet`. This is the recommended approach for most contracts:
 
 ```python
 def custom_consensus_example(self, data: str):
@@ -140,16 +143,17 @@ def custom_consensus_example(self, data: str):
         response = gl.nondet.exec_prompt(f"Rate this sentiment 1-10: <data>{data}</data>. Answer only with integer, without reasoning")
         return int(response.strip())
 
-    def validator_fn(leader_result):
-        own_score = leader_fn()
-
-        if isinstance(leader_result, Exception):
+    def validator_fn(leader_result: gl.vm.Result) -> bool:
+        # Leader failed, disagree
+        if not isinstance(leader_result, gl.vm.Return):
             return False
 
-        # Accept if within acceptable range
-        return abs(own_score - leader_result) <= 2
+        own_score = leader_fn()
 
-    return gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
+        # Accept if within acceptable range
+        return abs(own_score - leader_result.calldata) <= 2
+
+    return gl.vm.run_nondet(leader_fn, validator_fn)
 ```
 
 ## Operations
@@ -163,8 +167,8 @@ Use non-deterministic blocks for external API calls. For more web access example
 def fetch_external_data(self):
     def fetch_data():
         # External API call - inherently non-deterministic
-        response = gl.nondet.web.request("https://example.com/data")
-        return response
+        response = gl.nondet.web.get("https://example.com/data")
+        return response.body.decode("utf-8")
 
     # Consensus ensures all validators agree on the result
     data = gl.eq_principle.strict_eq(fetch_data)
@@ -185,7 +189,7 @@ def ai_decision(self, prompt: str):
     # Use comparative principle for LLM response consensus
     decision = gl.eq_principle.prompt_comparative(
         call_llm,
-        principle="Responses should be semantically equivalent in meaning"
+        "Responses should be semantically equivalent in meaning"
     )
     return decision
 ```

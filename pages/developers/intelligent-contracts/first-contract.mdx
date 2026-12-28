@@ -17,11 +17,7 @@ First of all, you need to place a magic comment with the version of GenVM you wi
 It is similar to Solidity's `pragma solidity`. The first line names the GenVM version line. The hash after the colon identifies the exact version of the Python runtime to use, ensuring your contract always runs against the same environment.
 
 <Callout type="warning">
-  The network must ship the runner you pin. Studio, Testnet Clarke and Testnet Bradbury all run GenVM v0.4, which ships the runner above. Clarke and Bradbury reject the older `py-genlayer:1jb45aa8…` runner, so contracts copied from older tutorials fail to deploy there.
-</Callout>
-
-<Callout type="info">
-  Some reference pages still show the older v0.2 API (`from genlayer import *`, `gl.Contract`). Translate it with the [GenVM SDK migration guide](https://sdk.genlayer.com/main/executor/v0.4.0/python-sdk/migration-guide.html).
+  The network must ship the runner you pin. Studio, Testnet Clarke and Testnet Bradbury all run GenVM v0.4, which ships the runner above. Clarke and Bradbury reject the older `py-genlayer:1jb45aa8…` runner, so contracts copied from older tutorials fail to deploy there. Port code that uses the older v0.2 API (`from genlayer import *`, `gl.Contract`) with the [GenVM SDK migration guide](https://sdk.genlayer.com/main/executor/v0.4.0/python-sdk/migration-guide.html).
 </Callout>
 
 ### Importing the Standard Library

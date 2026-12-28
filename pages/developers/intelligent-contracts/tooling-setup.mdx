@@ -102,13 +102,19 @@ The recommended development loop:
 Create or edit a contract in `contracts/`:
 
 ```python
-from genlayer import *
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-class MyContract(gl.Contract):
+import genlayer as gl
+from genlayer.storage import TreeMap
+from genlayer.types import *
+
+
+class MyContract(gl.contract.Contract):
     data: TreeMap[Address, str]
 
     def __init__(self):
-        self.data = TreeMap()
+        pass
 
     @gl.public.view
     def get_data(self, addr: Address) -> str:
@@ -184,7 +190,7 @@ def test_with_mocks(direct_vm, direct_deploy, direct_alice):
     )
 
     contract.update_price("ETH/USD")
-    assert contract.get_price("ETH/USD") == 42.5
+    assert contract.get_price("ETH/USD") == 4250  # stored in cents
 
     # Reset mocks between scenarios
     direct_vm.clear_mocks()
@@ -214,7 +220,7 @@ gltest tests/integration/ -v -s
 Integration tests use the `genlayer-test` SDK to deploy and interact with contracts through the JSON-RPC API:
 
 ```python
-from gltest import get_contract_factory
+from gltest import get_contract_factory, get_default_account
 from gltest.assertions import tx_execution_succeeded
 
 def test_full_flow():
@@ -225,8 +231,8 @@ def test_full_flow():
     tx_receipt = contract.set_data(args=["hello"]).transact()
     assert tx_execution_succeeded(tx_receipt)
 
-    # Read methods return values directly
-    result = contract.get_data(args=[contract.address]).call()
+    # Read methods return values directly. The value is stored under the sender address
+    result = contract.get_data(args=[get_default_account().address]).call()
     assert result == "hello"
 ```
 
@@ -390,7 +396,7 @@ const client = createClient({ chain: localnet, account: createAccount() });
 const value = await client.readContract({
     address: contractAddress,
     functionName: "get_data",
-    args: [],
+    args: [userAddress],
 });
 
 // Estimate, then write to a fee-charging deployment

@@ -28,7 +28,7 @@ address4 = Address(b'\x5b\x38\xda\x6a\x70\x1c\x56\x85\x45\xdc\xfc\xb0\x3f\xcb\x8
 `Address` exposes multiple read-only views for common encodings. Use these when you need a specific serialization for UI, storage, hashing, or interop with external systems.
 
 ```python
-class AddressConverter(gl.Contract):
+class AddressConverter(gl.contract.Contract):
     # Demonstrates converting a stored Address into several representations and when to use them
     stored_address: Address
     
@@ -64,7 +64,7 @@ class AddressConverter(gl.Contract):
         elif fmt == "b64":
             return f"{self.stored_address:b64}"  # base64 string
         elif fmt == "cd":
-            return f"{self.stored_address:cd}"  # calldata/ABI-friendly format
+            return f"{self.stored_address:cd}"  # calldata text form: addr#...
         else:
             return str(self.stored_address)
 ```
@@ -74,7 +74,7 @@ class AddressConverter(gl.Contract):
 Store `Address` values directly in contract state for role management and registries. Collections like `DynArray[Address]` and `TreeMap[key, Address]` help model allowlists and name-to-address lookups safely.
 
 ```python
-class AddressStorage(gl.Contract):
+class AddressStorage(gl.contract.Contract):
     # Store owner/admin roles and registries using Address-typed fields and collections
     # Single address storage
     owner: Address
@@ -113,12 +113,12 @@ class AddressStorage(gl.Contract):
 Methods often accept human-friendly strings and return normalized `Address` data. Convert inputs at the boundary to keep state consistent and make API responses easy for clients to consume.
 
 ```python
-class AddressOperations(gl.Contract):
+class AddressOperations(gl.contract.Contract):
     # Use Address as the key to guarantee consistent equality and map behavior
     balances: TreeMap[Address, u256]
     
     def __init__(self):
-        # Start with an empty map; balances default to zero for missing keys
+        # Start with an empty map; read with `.get(key, 0)`, since indexing a missing key raises KeyError
         pass    
         
     
@@ -131,13 +131,13 @@ class AddressOperations(gl.Contract):
     @gl.public.view
     def get_my_balance(self) -> int:
         # Look up the balance associated with the message sender's Address
-        return self.balances.get(gl.message.sender_address)
+        return self.balances.get(gl.message.sender_address, 0)
 
     @gl.public.view
     def get_balance(self, account_hex: str) -> int:
         # Convert external input to Address so lookups match normalized keys
         account = Address(account_hex)
-        return self.balances.get(account)
+        return self.balances.get(account, 0)
     
     @gl.public.view
     def get_my_address(self) -> str:

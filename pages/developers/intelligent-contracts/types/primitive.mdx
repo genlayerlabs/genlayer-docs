@@ -8,7 +8,7 @@ import { Callout } from 'nextra-theme-docs'
 Primitive Types in GenVM are Python-compatible value types used in Intelligent Contracts, including sized integers for efficient storage and type annotations on storage fields. Sized integer types enforce range constraints only when values are assigned to storage.
 
 <Callout emoji="ℹ️">
-**Important**: Sized integer types (`u8`, `u256`, etc.) are `typing.NewType` aliases that behave like regular Python `int` outside of storage context. Range checking and overflow protection only occur when assigning values to storage fields.
+**Important**: Sized integer types (`u8`, `u256`, etc.) are aliases of `int` for type annotations, so write plain `int` values such as `100`, not `u256(100)`. Range checking only occurs when assigning values to storage fields: a value out of range raises `OverflowError`.
 </Callout>
 
 ## Integer Types
@@ -22,7 +22,7 @@ Primitive Types in GenVM are Python-compatible value types used in Intelligent C
 GenVM also supports all intermediate sizes from 8-bit to 256-bit (e.g., `u24`, `u40`, `u48`, `u56`, `u72`, `u80`, `u88`, `u96`, `u104`, `u112`, `u120`, `u136`, `u144`, `u152`, `u160`, `u168`, `u176`, `u184`, `u192`, `u200`, `u208`, `u216`, `u224`, `u232`, `u240`, `u248` and their signed counterparts).
 
 ```python
-class IntegerTypes(gl.Contract):
+class IntegerTypes(gl.contract.Contract):
 
     uint8_val: u8
     uint256_val: u256
@@ -47,8 +47,7 @@ class IntegerTypes(gl.Contract):
 
     @gl.public.view
     def calculate_sum(self, a: int, b: int) -> int:
-        # Note: u256(a) + u256(b) behaves exactly like a + b in Python
-        # The u256() calls don't actually enforce range constraints here
+        # Plain int arithmetic: no range check happens until the result is stored
         return a + b
 
     @gl.public.view
@@ -63,7 +62,7 @@ class IntegerTypes(gl.Contract):
 ## String and Bytes Types
 
 ```python
-class StringBytesTypes(gl.Contract):
+class StringBytesTypes(gl.contract.Contract):
     text_data: str
     binary_data: bytes
     
@@ -93,7 +92,7 @@ class StringBytesTypes(gl.Contract):
 ## Boolean Type
 
 ```python
-class BooleanTypes(gl.Contract):
+class BooleanTypes(gl.contract.Contract):
     flag: bool
     flags: DynArray[bool]
     flag_map: TreeMap[str, bool]
@@ -125,7 +124,7 @@ class BooleanTypes(gl.Contract):
 ## Type Conversion Utilities
 
 ```python
-class TypeConversionUtils(gl.Contract):
+class TypeConversionUtils(gl.contract.Contract):
     def __init__(self):
         pass
         

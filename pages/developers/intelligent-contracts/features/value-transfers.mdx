@@ -16,16 +16,23 @@ GenLayer uses GEN as its native token. Values are denominated in wei (1 GEN = 10
 Mark a method as payable with `@gl.public.write.payable` to accept GEN:
 
 ```python
-from genlayer import *
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
-class TipJar(gl.Contract):
+import genlayer as gl
+from genlayer.types import *
+
+
+class TipJar(gl.contract.Contract):
+    total_tips: u256
+
     def __init__(self):
-        self.total_tips = u256(0)
+        self.total_tips = 0
 
     @gl.public.write.payable
     def tip(self) -> None:
         v = gl.message.value
-        if v == u256(0):
+        if v == 0:
             raise gl.vm.UserError("send some value")
         self.total_tips = self.total_tips + v
 
@@ -34,20 +41,17 @@ class TipJar(gl.Contract):
         return self.total_tips
 ```
 
-`gl.message.value` is a `u256` containing the GEN sent with the call. It is only available in methods decorated with `@gl.public.write.payable`.
+`gl.message.value` is an `int` containing the GEN sent with the call, or `0` if none was sent. A call with value to a method without `@gl.public.write.payable` is refused.
 
 ## Sending Value to Another Intelligent Contract
 
-Send value to another IC using [internal messages](/developers/intelligent-contracts/features/messages#internal-messages-ic--ic):
+Send value to another IC by calling one of its payable methods with an [internal message](/developers/intelligent-contracts/features/messages#internal-messages-ic--ic):
 
 ```python
-other = gl.get_contract_at(recipient_address)
-
-# Pure value transfer (triggers __receive__ on recipient)
-other.emit_transfer(value=u256(amount), on='finalized')
+other = gl.contract.get_at(recipient_address)
 
 # Value + method call (recipient method must be payable)
-other.emit(value=u256(amount), on='finalized').deposit()
+other.emit(value=amount, on='finalized').deposit()
 ```
 
 ### How Value Flows
@@ -58,32 +62,37 @@ When a message with value is emitted, the value is **immediately deducted** from
 
 If the child transaction fails, the value is not automatically returned to the sender.
 
-See [Messages](/developers/intelligent-contracts/features/messages) for details on timing (`on='accepted'` vs `on='finalized'`).
+See [Messages](/developers/intelligent-contracts/features/messages) for details on timing (`on='decided'` vs `on='finalized'`).
 
 ## Sending Value to an EOA or EVM Contract
 
 Sending to an address on the GenLayer Chain (EOA or EVM contract) is an [external message](/developers/intelligent-contracts/features/messages#external-messages-ic--chain-layer). It goes through the IC's [ghost contract](/developers/intelligent-contracts/features/messages#ghost-contracts) and always executes on finalization.
 
 ```python
-@gl.evm.contract_interface
-class _Recipient:
-    class View:
-        pass
-    class Write:
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
+
+import genlayer as gl
+from genlayer.types import *
+
+
+class Faucet(gl.contract.Contract):
+    def __init__(self):
         pass
 
-class Faucet(gl.Contract):
     @gl.public.write.payable
-    def send(self, recipient: str) -> None:
+    def send(self, recipient: Address) -> None:
         v = gl.message.value
-        if v == u256(0):
+        if v == 0:
             raise gl.vm.UserError("send some value")
-        _Recipient(Address(recipient)).emit_transfer(value=v)
+        gl.chain.Account(recipient).emit_transfer(v)
 ```
 
-<Callout type="info">
-  The syntax for sending to an EOA uses the EVM contract interface even though the recipient is not a contract. This is because EOAs live on the chain layer, making this an external message — the same mechanism used for calling EVM contracts. This will be simplified in a future version.
+<Callout type="warning">
+  `emit_transfer` never runs Intelligent Contract code. If the recipient is an Intelligent Contract, its balance grows but none of its methods are called. Use `emit(value=...)` with a payable method when the recipient must react to the transfer. The amount must be greater than zero.
 </Callout>
+
+To send value and call a method of an EVM contract, use its [EVM interface](/developers/intelligent-contracts/features/interacting-with-evm-contracts), for example `EthContract(addr).emit(value=amount).deposit()`.
 
 ## Reading Balances
 
@@ -92,7 +101,10 @@ class Faucet(gl.Contract):
 my_balance = self.balance
 
 # Another IC's balance
-other_balance = gl.get_contract_at(addr).balance
+other_balance = gl.contract.get_at(addr).balance
+
+# Balance of any address, including an EOA
+account_balance = gl.chain.Account(addr).balance
 
 # EVM contract balance
 evm_balance = EthContract(addr).balance
@@ -110,45 +122,36 @@ On the GenLayer network, an IC's GEN balance is held by its [ghost contract](/de
 
 ## Receiving Value Without a Method Call
 
-When value is sent without specifying a method, the contract can handle it with special methods:
+There is no hook that runs when value arrives without a method call. A plain transfer, such as `gl.chain.Account(addr).emit_transfer(amount)`, credits the recipient's balance without executing the recipient contract. To run code when value arrives, expose a payable method and have the sender call it.
+
+A contract can still handle value that is sent with a call to a method that it does not define:
 
 ```python
-class Contract(gl.Contract):
-    @gl.public.write.payable
-    def __receive__(self):
-        """Called for value-only transfers with no method name."""
-        pass
-
-    @gl.public.write.payable
-    def __handle_undefined_method__(
-        self, method_name: str, args: list, kwargs: dict
+class Contract(gl.contract.Contract):
+    def __handle_undefined_method_payable__(
+        self, method_name: str, args: list[typing.Any], kwargs: dict[str, typing.Any]
     ):
-        """Fallback for calls to undefined methods."""
-        pass
+        """Fallback for calls to undefined methods, with or without value."""
+        ...
 ```
 
-The dispatch logic:
+The method must not have a `@gl.public` decorator. See [Special Methods](/developers/intelligent-contracts/features/special-methods) for the variant that only handles calls without value.
+
+The dispatch logic for a call with value:
 
 ```mermaid
 graph TD
-    msg>incoming call] --> has_method[method exists?]
-    has_method -->|yes| call_method{{call method}}
-    has_method -->|no| has_value[has value?]
+    msg>incoming call with value] --> has_method_name[has valid method name?]
+    has_method_name -->|no| error1{{error}}
+    has_method_name -->|yes| has_method[method exists?]
 
-    has_value -->|yes| has_method_name[has method name?]
-    has_method_name -->|no| has_receive[__receive__ defined?]
-    has_receive -->|yes| call_receive{{call __receive__}}
-    has_receive -->|no| has_fallback1[__handle_undefined_method__ defined and payable?]
-    has_fallback1 -->|yes| call_fallback1{{call __handle_undefined_method__}}
-    has_fallback1 -->|no| error1{{error}}
+    has_method -->|yes| is_payable[method is payable?]
+    is_payable -->|yes| call_method{{call method}}
+    is_payable -->|no| error2{{error}}
 
-    has_method_name -->|yes| has_fallback2[__handle_undefined_method__ defined and payable?]
-    has_fallback2 -->|yes| call_fallback2{{call __handle_undefined_method__}}
-    has_fallback2 -->|no| error2{{error}}
-
-    has_value -->|no| has_fallback3[__handle_undefined_method__ defined?]
-    has_fallback3 -->|yes| call_fallback3{{call __handle_undefined_method__}}
-    has_fallback3 -->|no| error3{{error}}
+    has_method -->|no| has_fallback[__handle_undefined_method_payable__ defined?]
+    has_fallback -->|yes| call_fallback{{call __handle_undefined_method_payable__}}
+    has_fallback -->|no| error3{{error}}
 ```
 
 ## Funding Accounts

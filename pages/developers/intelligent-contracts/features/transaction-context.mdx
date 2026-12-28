@@ -9,45 +9,48 @@ Transaction Context is the GenVM execution metadata available to every Intellige
 
 ## `gl.message` — typed accessors
 
-The most common fields are exposed as a typed `NamedTuple`:
+`gl.message` is a module that exposes the most common fields as typed attributes:
 
 | Field | Type | Description |
 |---|---|---|
-| `sender_address` | `Address` | Immediate caller — EOA, EVM contract, or IC depending on how the call was initiated |
+| `sender_address` | `Address` | Sender of the current transaction: EOA, EVM contract, or the IC that emitted the message. In a `view()` call from another contract it stays the sender of that contract's transaction, and the calling contract is the last item of `stack` |
 | `origin_address` | `Address` | Original transaction submitter — preserved through internal message chains |
 | `contract_address` | `Address` | The current contract's own address |
-| `value` | `u256` | GEN sent with the call (only in `@gl.public.write.payable` methods) |
+| `value` | `u256` | GEN sent with the call, `0` if none was sent |
 | `chain_id` | `u256` | Current chain ID |
 
 ```python
-@gl.public.write
+@gl.public.write.payable
 def deposit(self):
-    self.balances[gl.message.sender_address] += gl.message.value
+    sender = gl.message.sender_address
+    self.balances[sender] = self.balances.get(sender, 0) + gl.message.value
 ```
 
 For the difference between `sender_address` and `origin_address` across internal message chains, see [Messages](/developers/intelligent-contracts/features/messages).
 
-## `gl.message_raw` — full message dict
+## `gl.message.raw` — full message dict
 
-`gl.message_raw` is a `TypedDict` with everything the bootloader receives. It includes all `gl.message` fields plus:
+`gl.message.raw` is a `TypedDict` with everything the bootloader receives. It includes all the fields above plus the ones below. Apart from `datetime`, they are also available as attributes of `gl.message`, for example `gl.message.is_init`:
 
 | Field | Type | Description |
 |---|---|---|
 | `datetime` | `str` | Transaction datetime as an ISO 8601 string |
 | `is_init` | `bool` | `True` iff this execution is a deployment |
 | `stack` | `list[Address]` | Stack of view-method callers, excluding the current contract |
+| `signer_address` | `Address` | Externally-owned account that signed the transaction. Do not use it for authorization: use `sender_address` |
+| `create2` | `dict` | Settlement-chain inputs of salted deploy addresses |
 | `entry_kind` | `int` | `0` = MAIN, `1` = SANDBOX, `2` = CONSENSUS_STAGE |
 | `entry_data` | `bytes` | Raw entry payload |
 | `entry_stage_data` | — | Consensus-stage-specific data |
 
 ```python
 # Detect whether the current execution is a deploy
-if gl.message_raw['is_init']:
+if gl.message.is_init:
     self.deployer = gl.message.sender_address
 ```
 
 <Callout type="info">
-  Prefer `gl.message` for the common fields — it gives you autocompletion and type checking. Reach for `gl.message_raw` only when you need one of the extra fields.
+  Prefer `gl.message` — it gives you autocompletion and type checking. Reach for `gl.message.raw` when you need a field that is only available there, such as `datetime`.
 </Callout>
 
 ## Time and Timestamps
@@ -65,7 +68,7 @@ The transaction timestamp is exposed three ways. Use whichever fits:
 | Unix seconds | `int(datetime.now(timezone.utc).timestamp())` | Arithmetic, expiries, deltas |
 | Unix seconds (alt) | `int(time.time())` | Same — shorter |
 | `datetime` object | `datetime.now(timezone.utc)` | Comparisons, formatting |
-| ISO 8601 string | `datetime.now(timezone.utc).isoformat()` *or* `gl.message_raw['datetime']` | Storage, audit trails, prompts |
+| ISO 8601 string | `datetime.now(timezone.utc).isoformat()` *or* `gl.message.raw['datetime']` | Storage, audit trails, prompts |
 
 ### Common patterns
 
@@ -78,7 +81,7 @@ from datetime import datetime, timezone
 def mint(self):
     now = int(datetime.now(timezone.utc).timestamp())
     self.tokens[gl.message.sender_address] = Token(
-        expiry=u256(now + 86400),  # 24h from now
+        expiry=now + 86400,  # 24h from now
     )
 ```
 
@@ -106,7 +109,7 @@ def submit(self, payload: str):
 **Raw ISO string from the message (skip the clock):**
 
 ```python
-ts: str = gl.message_raw['datetime']
+ts: str = gl.message.raw['datetime']
 ```
 
 <Callout type="warning">
