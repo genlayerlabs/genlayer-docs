@@ -20,6 +20,28 @@ It is similar to Solidity's `pragma solidity`. The first line names the GenVM ve
   The network must ship the runner you pin. Studio, Testnet Clarke and Testnet Bradbury all run GenVM v0.4, which ships the runner above. Clarke and Bradbury reject the older `py-genlayer:1jb45aa8…` runner, so contracts copied from older tutorials fail to deploy there. Port code that uses the older v0.2 API (`from genlayer import *`, `gl.Contract`) with the [GenVM SDK migration guide](https://sdk.genlayer.com/main/executor/v0.4.0/python-sdk/migration-guide.html).
 </Callout>
 
+
+<Callout type="error">
+GenVM parses the **entire contiguous block** of leading `#` lines as a single JSON document — not just the first line. If you add another comment directly below the version comment with no blank line between them, the parser tries to read both lines as one JSON value and rejects the contract.
+</Callout>
+
+Always leave a blank line after the version comment before any other comment or code:
+
+```py
+# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+
+# Anything you want to say about the contract.
+from genlayer import *
+```
+
+This is broken — the missing blank line merges the two lines into the JSON parse, and the contract will fail even though the version comment itself is well-formed:
+
+```py
+# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
+# Anything you want to say about the contract.
+from genlayer import *
+```
+
 ### Importing the Standard Library
 After the version comment, you can import the GenLayer standard library:
 ```py
