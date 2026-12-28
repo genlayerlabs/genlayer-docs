@@ -12,7 +12,7 @@ description: "Create GenLayer JavaScript clients, estimate and submit fee-funded
 npm install genlayer-js
 ```
 
-For the Consensus v0.6 preview, install the explicit v2.0 release candidate published in the release notes. Do not rely on the default npm tag to select a prerelease.
+Hosted Studionet (Studio v0.123) requires `genlayer-js` 2.0.0 or later for fee-funded deploys and writes. See the [Consensus v0.6 migration guide](/developers/consensus-v06-migration) for compatible tool versions and fee requirements.
 
 ## Create a client
 
@@ -28,7 +28,7 @@ const client = createClient({
 });
 ```
 
-Use `testnetClarke`, `testnetBradbury`, or `studionet` for the corresponding hosted network. `testnetClarke` needs genlayer-js 2.2.0 or later; it shares chain ID 4221 with `testnetBradbury` and differs only in its contract addresses. The v0.123 preview uses the matching RC's `studioDevnet` definition, which binds chain ID 61997, its RPC, and its consensus deployment together.
+Use `testnetClarke`, `testnetBradbury`, or `studionet` for the corresponding hosted network. `testnetClarke` needs genlayer-js 2.2.0 or later; it shares chain ID 4221 with `testnetBradbury` and differs only in its contract addresses. For Studio-dev preview testing, use `studioDevnet` from the SDK version that matches the preview deployment. Studio-dev uses chain ID 61997; hosted Studionet uses 61999.
 
 ## Read a contract
 
